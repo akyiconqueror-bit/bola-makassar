@@ -8,7 +8,13 @@ Jalankan (Node 18+):
     npm start        # http://localhost:3000, port lain lewat variabel PORT
     npm test
 
-Pasang di hosting Node mana pun yang mendukung WebSocket, satu instance saja karena daftar room disimpan di memori.
+## Pasang online
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/akyiconqueror-bit/bola-makassar)
+
+Masuk dengan akun GitHub, lalu tekan Deploy (pengaturannya ada di `render.yaml`). Di paket gratis, server tidur setelah 15 menit tanpa pengunjung dan butuh sekitar satu menit untuk bangun.
+
+Bisa juga di hosting Node lain yang mendukung WebSocket, satu instance saja karena daftar room disimpan di memori.
 
 - `public/sim.js` aturan, fisika bola, bot
 - `public/net.js` sambungan online (WebSocket atau room di claude.ai)

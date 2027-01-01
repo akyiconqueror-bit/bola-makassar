@@ -1,9 +1,10 @@
 // Server Bola Makassar: menyajikan folder public dan meneruskan data antarpemain satu room.
 // Simulasi berjalan di browser host room; server hanya perantara.
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 const PUB = path.join(__dirname, 'public'), PORT = process.env.PORT || 3000;
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const files = new Map(); // berkas siap kirim: isi, versi gzip, dan etag
 const MAX_ROOM = 16, MAX_ROOMS = 500, MAX_STATE = 4096;
 
 const server = http.createServer((req, res) => {
@@ -12,10 +13,21 @@ const server = http.createServer((req, res) => {
   if (p === '/health') { res.end('ok'); return; }
   const f = path.join(PUB, path.normalize(p === '/' ? '/index.html' : p));
   if (!f.startsWith(PUB + path.sep)) { res.writeHead(403).end(); return; }
-  fs.readFile(f, (e, d) => {
-    if (e) { res.writeHead(404).end('Tidak ditemukan'); return; }
-    res.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
-    res.end(d);
+  fs.stat(f, (e, st) => {
+    if (e || !st.isFile()) { res.writeHead(404).end('Tidak ditemukan'); return; }
+    const tag = `"${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}"`, old = files.get(f);
+    const reply = o => {
+      const h = { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache', etag: o.tag, vary: 'accept-encoding', 'x-content-type-options': 'nosniff' };
+      if (req.headers['if-none-match'] === o.tag) { res.writeHead(304, h).end(); return; }
+      const gz = o.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || ''); if (gz) h['content-encoding'] = 'gzip';
+      const body = gz ? o.gz : o.raw; h['content-length'] = body.length; res.writeHead(200, h); res.end(req.method === 'HEAD' ? undefined : body);
+    };
+    if (old && old.tag === tag) { reply(old); return; }
+    fs.readFile(f, (err, raw) => {
+      if (err) { res.writeHead(404).end('Tidak ditemukan'); return; }
+      const done = gz => { const o = { tag, raw, gz }; files.set(f, o); reply(o); };
+      if (/\.(html|js|css)$/.test(f)) zlib.gzip(raw, (x, gz) => done(x ? null : gz)); else done(null);
+    });
   });
 });
 

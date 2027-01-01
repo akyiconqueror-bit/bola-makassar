@@ -289,6 +289,12 @@
   $('bLeave').onclick = $('bQuit').onclick = () => quit();
   $('bCopy').onclick = () => { const b = $('bCopy'); navigator.clipboard.writeText(S.code).then(() => { b.textContent = 'Kode disalin'; }, () => { b.textContent = 'Kode: ' + S.code; }); setTimeout(() => { b.textContent = 'Salin kode'; }, 1800); };
 
+  // Di hosting sendiri, undangan berupa link yang langsung membuka room. Di claude.ai tombolnya ditangani claude-share.
+  $('bInvite').onclick = async () => {
+    if (!net || net.kind !== 'ws' || !S) return; const b = $('bInvite'), url = location.origin + '/?room=' + S.code, back = t => { b.textContent = t; setTimeout(() => { b.textContent = 'Undang teman'; }, 2200); };
+    if (navigator.share && document.body.classList.contains('touch')) { try { await navigator.share({ title: 'Bola Makassar', text: 'Ayo main Bola Makassar! Kode room ' + S.code, url }); } catch {} return; }
+    try { await navigator.clipboard.writeText(url); back('Link disalin'); } catch { prompt('Salin link ini', url); }
+  };
   let lobbyKey = '';
   function lobby() {
     const v = S.view, full = v && v.phase === PH.FULL;
@@ -357,5 +363,6 @@
   const hot = window.claude && window.claude.hot; if (hot) hot.snapshot(() => ({ code: S && S.code }));
   refresh();
   net = await BMNet.open(() => refresh()); if (!net) netState = 'off'; refresh();
+  const inv = (new URLSearchParams(location.search).get('room') || '').toUpperCase(); if (net && net.kind === 'ws' && /^[A-Z0-9]{4}$/.test(inv) && !S) { history.replaceState(null, '', '/'); enter(inv); }
   if (hot && hot.ready) hot.ready(d => { const c = d && d.code; if (!/^[A-Z0-9]{4}$/.test(c || '')) return; let n = 0; const w = setInterval(() => { if (S || ++n > 20) clearInterval(w); else if (net && net.ready()) { clearInterval(w); enter(c); } }, 500); });
 })();
