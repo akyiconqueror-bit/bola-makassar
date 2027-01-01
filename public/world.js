@@ -107,6 +107,7 @@ window.BMWorld = function (THREE, canvas) {
   const bobs = [];
   const crowd = (g, spots, shirts, pants, school) => { bobs.push(...H3.crowd(g, spots, shirts, pants, rnd, school)); };
   const tree = (g, x, z, h, leaf) => X.tree(g, x, z, h, leaf, rnd), palm = (g, x, z, h) => X.banana(g, x, z, h, rnd);
+  const LIFE = BMLife(THREE, H3, { mat, box, cyl, inst, sign, tex, mesh, BOX, CYL, SPH }, (...a) => pose(...a)); let alive = null; // kehidupan di SD
   const anim = []; // fungsi(t) per lapangan
 
   // Gedung beratap pelana; bubungan sejajar sumbu x lokal, sisi depan menghadap +z lokal.
@@ -149,7 +150,10 @@ window.BMWorld = function (THREE, canvas) {
       for (let i = 0; i < 12000; i++) { c.fillStyle = `rgba(${rnd() < 0.5 ? '70,55,35' : '255,255,255'},${rnd() * 0.1})`; c.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 5, 2 + rnd() * 3); }
       c.strokeStyle = '#6b5f4a44'; c.lineWidth = 2.5; for (let x = -24; x < 28; x += 4) { c.beginPath(); c.moveTo(X(x), 0); c.lineTo(X(x), H); c.stroke(); } for (let z = -16; z < 18; z += 4) { c.beginPath(); c.moveTo(0, Z(z)); c.lineTo(W, Z(z)); c.stroke(); }
     }, '#f4f1e8', 0.95, false, 'kusam', 7);
-    goals(g, 0xffffff); kerb(g, mat(0xe9e0cc, { tx: 'kusam' }), 0.35); fence(g, 0x56707a, 0.22, 4, 0.35);
+    goals(g, 0xffffff); { // tembok rendah dengan dua gerbang kecil tempat guru lewat (x = -11 dan 4, sama dengan sim.js)
+      const m = mat(0xe9e0cc, { tx: 'kusam' }), L = F.L + 0.3, Z = -F.W - 0.3; for (const [a, b] of [[-L - 0.15, -12.2], [-9.8, 2.8], [5.2, L + 0.15]]) box(g, m, (a + b) / 2, 0.175, Z, b - a, 0.35, 0.25, true); for (const x of [-12.2, -9.8, 2.8, 5.2]) { box(g, mat(0xb3262b, { tx: 'plester' }), x, 0.65, Z, 0.32, 1.3, 0.32, true); box(g, mat(0xf7f4ec), x, 1.34, Z, 0.42, 0.1, 0.42, true); }
+      box(g, m, 0, 0.1, F.W + 0.3, L * 2 + 0.3, 0.2, 0.25, true); for (const q of [-1, 1]) for (const z of [-1, 1]) box(g, m, q * L, 0.175, z * (F.W + F.GW) / 2 + z * 0.15, 0.25, 0.35, F.W - F.GW, true);
+    }
     const cream = mat(0xf3e6c4, { tx: 'plester', ts: 4 }), red = mat(0xb3262b, { tx: 'plester', ts: 2, roughness: 0.6 }), white = mat(0xf7f4ec, { tx: 'plester', ts: 3 }), glass = GLASS();
     const rooms = (b, len) => { // pintu, jendela, tiang selasar
       const f = b.userData.front + 0.03, dr = [], fr = [], wn = [], ps = [], n = Math.round(len / 9);
@@ -179,10 +183,10 @@ window.BMWorld = function (THREE, canvas) {
     anim[0] = t => { const p = fl.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 2.2 - t * 5) * 0.12 * p.getX(i)); p.needsUpdate = true; };
     X.motes(g, 200, [0, 0.3, 0, 60, 9, 40], 0xffe9c4, 0.05, 0.4);
     // Murid berseragam putih merah di selasar dan pinggir halaman
-    const sp = []; for (let i = 0; i < 48; i++) { const x = -27 + i * 1.15 + rnd() * 0.5; if (Math.abs(x - 11.5) > 1.5) sp.push([x, 0, -19.3 - rnd() * 0.7, 0.8 + rnd() * 0.12]); }
+    const sp = []; for (let i = 0; i < 56; i++) { const x = -27 + i * 0.98 + rnd() * 0.5; if (Math.abs(x - 11.5) > 1.4 && Math.abs(x + 11) > 1.7 && Math.abs(x - 4.3) > 2.2 && Math.abs(x + 2.5) > 3 && x < 21.5 && rnd() < 0.8) sp.push([x, 0, -19.9 - rnd() * 0.8, 0.8 + rnd() * 0.12]); }
     for (let i = 0; i < 24; i++) sp.push([-22 + i * 2.3 + rnd(), 0.2, -25.2 - rnd(), 0.85]);
     for (let i = 0; i < 14; i++) for (const s of [-1, 1]) sp.push([s * (31.6 + rnd() * 1.6), 0, -14 + i * 1.9 + rnd(), 0.84]);
-    crowd(g, sp, [0xffffff, 0xf7f7f7], [0xb3262b], true);
+    crowd(g, sp, [0xffffff, 0xf7f7f7], [0xb3262b], true); alive = LIFE.build(g, N, rnd);
     return g;
   }
 
@@ -310,7 +314,7 @@ window.BMWorld = function (THREE, canvas) {
     for (let i = 0; i < 4; i++) X.burst(x * 0.6 + (Math.random() - 0.5) * 20, 7 + Math.random() * 3, -14 + Math.random() * 6, 34, { c: cs[i % 3], v: 7, up: 4, s: 0.16, l: 1.5, g: 4, d: 1.2, gain: 6 }); } // kembang api
 
   const D = new THREE.Object3D(), ax = new THREE.Vector3(), look = new THREE.Vector3(0, 0, 0), q = new THREE.Quaternion(), pos = new THREE.Vector3(0, 2.15, 25.2), v3 = new THREE.Vector3();
-  let cheer = 0, W = 0, H = 0, ratio = Math.min(X.lite ? 1.6 : 2, devicePixelRatio || 1);
+  let peek = null, cheer = 0, W = 0, H = 0, ratio = Math.min(X.lite ? 1.6 : 2, devicePixelRatio || 1);
   function resize(w, h) { W = w || W; H = h || H; R.setPixelRatio(ratio); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); X.resize(); }
   resize(innerWidth, innerHeight);
 
@@ -347,7 +351,7 @@ window.BMWorld = function (THREE, canvas) {
       H3.CHARS.forEach((C, i) => { m.look(i, 0, 10); pose(m, STILL, 0, 1, false); m.root.rotation.y = 0.35; const y = 1.6 * m.size; c.position.set(0, y + 0.03, 1.72); c.lookAt(0, y, 0); R.render(sc, c); draw(i, canvas); });
       R.toneMappingExposure = ex; resize();
     },
-    chars: H3.CHARS, pick(ch) { if (ch !== showCh) { showCh = ch; showT = 1.1; } },
+    chars: H3.CHARS, teachers: LIFE.GURU, teacherHit: LIFE.hit, pick(ch) { if (ch !== showCh) { showCh = ch; showT = 1.1; } },
     // Ringan: tanpa olah akhir, resolusi lebih rendah, bayangan hanya dari pemain
     quality(hi) { low = !hi; ratio = Math.min(hi ? (X.lite ? 1.6 : 2) : 0.8, devicePixelRatio || 1); X.setLevel(hi ? (X.lite ? 1 : 2) : 0); sun.shadow.mapSize.setScalar(hi && !X.lite ? 4096 : 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } built.forEach(shade); resize(); },
     lower() { if (X.drop()) return; if (ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); resize(); } },
@@ -365,7 +369,7 @@ window.BMWorld = function (THREE, canvas) {
       for (let i = 0; i < 12; i++) { const h = hist[i] || hist[0]; D.position.set(h[0], h[1], h[2]); D.rotation.set(0, 0, 0); D.scale.setScalar(fast ? 1 - i / 12 : 0); D.updateMatrix(); trail.setMatrixAt(i, D.matrix); } trail.instanceMatrix.needsUpdate = true;
       cheer = Math.max(0.12, cheer - dt * 0.35); for (const g of bobs) { const on = cheer > 0.3; g.userData.cheer(on); g.position.y = on ? Math.abs(Math.sin(t * 7 + g.userData.k * 2.1)) * Math.min(0.35, cheer * 0.4) : 0; }
       SHOW.root.visible = mode !== 'play' && W > 700; if (SHOW.root.visible) { SHOW.look(showCh, 0, 10); showT = Math.max(0, showT - dt); pose(SHOW, STILL, dt, t, showT > 0); SHOW.root.position.set(pos.x * 0.75 + 0.9, 0, 19.6); SHOW.root.rotation.y = Math.sin(t * 0.5) * 0.55; }
-      if (anim[venue]) anim[venue](t);
+      if (anim[venue]) anim[venue](t); if (venue === 0 && alive) alive(t, dt, v, mode !== 'play');
       if (conf.visible) { conf.userData.t -= dt; cp.forEach((c, i) => { c.y -= c.s * dt; D.position.set(c.x + Math.sin(t * 2 + c.a) * 0.4, Math.max(0.03, c.y), c.z); D.rotation.set(t * 3 + c.a, c.a, t * 2); D.scale.setScalar(1); D.updateMatrix(); conf.setMatrixAt(i, D.matrix); }); conf.instanceMatrix.needsUpdate = true; if (conf.userData.t < 0) conf.visible = false; }
       // kamera
       const as = W / H, wide = as < 1.3 ? 1 + (1.3 - as) * 0.42 : 1; let tx, ty, tz, lx, ly, lz, k = 3.2;
@@ -373,11 +377,12 @@ window.BMWorld = function (THREE, canvas) {
         if (v.phase === BM.PH.GOAL && v.pt < 3.3) { const s = v.p[v.scorer]; lx = s.x; ly = 1.4; lz = s.z; tx = s.x * 0.72; ty = 4.2; tz = s.z + 10.5 * wide; k = 2.2; }
         else { const c = BM.clamp(b.x, -19, 19); lx = c; ly = 0; lz = b.z * 0.42 - 0.5; tx = c; ty = 13 * wide; tz = 25.5 * wide + b.z * 0.42; }
       } else { tx = Math.sin(t * 0.12) * 5; ty = 2.15; tz = 25.2; lx = tx * 0.75; ly = 1.55; lz = 8; k = 1.5; }
-      const e = 1 - Math.exp(-k * dt); pos.lerp(v3.set(tx, ty, tz), e); look.lerp(v3.set(lx, ly, lz), e); cam.position.copy(pos); cam.lookAt(look);
+      const e = 1 - Math.exp(-k * dt); pos.lerp(v3.set(tx, ty, tz), e); look.lerp(v3.set(lx, ly, lz), e); cam.position.copy(pos); cam.lookAt(look); if (peek) { cam.position.set(...peek.slice(0, 3)); cam.lookAt(...peek.slice(3)); }
       const sh = mode !== 'play' && W > 700 ? -200 : 0; if (sh) cam.setViewOffset(W, H, sh, 0, W, H); else if (cam.view) cam.clearViewOffset();
       X.time.value = t % 1000; X.step(dt); X.render(scene, cam);
     },
     screen(x, y, z) { v3.set(x, y, z).project(cam); return [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H, v3.z < 1]; },
+    peek(a) { peek = a; }, // kamera bebas untuk pemeriksaan
     info: () => R.info.render
   };
 };

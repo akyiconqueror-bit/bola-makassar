@@ -95,6 +95,19 @@ if (!this.skin.parent) { this.root.add(this.skin, this.shirt); this.skin.bind(th
     }
   }
 
+  // Mata sederhana untuk tokoh latar: dua bola gelap yang ikut tulang kepala
+  raw.mata = (() => { const g = new THREE.SphereGeometry(0.0115, 7, 5), k = g.attributes.position, n = k.count * 2, o = { n, t: g.index.count * 2, pos: new Float32Array(n * 3), nor: new Float32Array(n * 3), si: new Uint8Array(n * 4), sw: new Uint8Array(n * 4), tri: new Uint16Array(g.index.count * 2) }; for (let e = 0; e < 2; e++) { for (let i = 0; i < k.count; i++) { const j = e * k.count + i; o.pos.set([k.getX(i) * 1.25 + (e ? 0.031 : -0.031), k.getY(i) * 0.75 + 1.677, k.getZ(i) + 0.0835], j * 3); o.nor.set([0, 0.2, 0.98], j * 3); o.si[j * 4] = 2; o.sw[j * 4] = 255; } for (let i = 0; i < g.index.count; i++) o.tri[e * g.index.count + i] = g.index.array[i] + e * k.count; } return o; })();
+  // Orang selain pemain. o: b tubuh, s kulit, r rambut, hair, top (warna/fungsi), long, pants, skirt, shorts, j, size, hi
+  class Extra {
+    constructor(o) {
+      this.root = new THREE.Group(); Object.assign(this, rig()); this.root.add(this.body); this.ph = Math.random() * 6; this.size = o.size || 1.2;
+      const c = new THREE.Color(), P = o.hi ? '' : 'c_', sleeve = (x, y, z, q) => { if (o.long && !(y < 0.965)) typeof o.top === 'function' ? o.top(x, y, z, q) : q.set(o.top); else q.set(o.s); };
+      const list = [[P + 'kepala', o.hi ? faceColor(o.s) : o.s], ['mata', 0x140d0a], [P + 'lengan', sleeve], [P + 'sepatu', (x, y, z, q) => q.set(y < 0.02 ? 0x2a2622 : 0x17161a)], ...(o.hi ? [['baju_' + o.b + 'D', o.top], ['baju_' + o.b + 'B', o.top], ['bibir', lipColor(o.s, o.b === 'f')], ['alis', 0x17110d], ['tangan', o.s]] : [['c_baju_' + o.b, o.top]])];
+      list.push(o.skirt ? ['c_rok', o.pants] : ['c_celana', (x, y, z, q) => q.set(!o.shorts || y > 0.5 ? o.pants : y > 0.24 ? o.s : 0xf4f4f0)]); if (o.r) list.push([(o.hi ? 'r_' : 'c_') + o.r, o.hair]); if (o.j && o.hi) list.push(['j_' + o.j, o.hair]);
+      const m = this.skin = new THREE.SkinnedMesh(merge(list), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; this.root.add(m); m.bind(this.skel, new THREE.Matrix4()); this.body.scale.setScalar(this.size); if (this.size < 1) this.head.scale.setScalar(1.16);
+    }
+  }
+
   // ---- penonton: pose dibakar ke geometri lalu digandakan dengan InstancedMesh ----
   const V = [ // tubuh, kepala, bawahan, pose santai
     { b: 'm', r: 'pendek', p: 'c_celana', i: 'lipat' }, { b: 'b', r: 'peci', p: 'c_celana', i: 'santai' }, { b: 'f', r: 'hijab', p: 'c_rok', i: 'tepuk' },
@@ -117,12 +130,12 @@ if (!this.skin.parent) { this.root.add(this.skin, this.shirt); this.skin.bind(th
       const L = order.filter(o => o.v === v).map(o => o.s); if (!L.length) return; const grp = new THREE.Group(), sets = [];
       const cols = L.map(() => ({ c_kepala: pick(skins), c_lengan: 0, shirt: pick(shirtC), pants: pick(pantC), hair: d.r === 'hijab' ? (school ? 0xffffff : pick(hijabs)) : d.r === 'peci' ? 0x14110f : pick([0x15100e, 0x21140d, 0x2c1a10]) }));
       const mats = L.map(a => { const k = (a[3] || 1) * 1.2; D.position.set(a[0], a[1], a[2]); D.rotation.set(0, Math.atan2(-a[0] * 0.6, -a[2]) + (rnd() - 0.5) * 0.5, 0); D.scale.set(k * (0.95 + rnd() * 0.1), k * (0.95 + rnd() * 0.1), k); D.updateMatrix(); return D.matrix.clone(); });
-      for (const [name, c] of [['c_kepala', o => o.c_kepala], ['c_lengan', o => d.r === 'hijab' ? o.shirt : o.c_kepala], ['c_baju_' + d.b, o => o.shirt], [d.p, o => o.pants], ['c_' + d.r, o => o.hair], ['c_sepatu', () => 0x1c1c20]]) {
+      for (const [name, c] of [['c_kepala', o => o.c_kepala], ['c_lengan', o => d.r === 'hijab' ? o.shirt : o.c_kepala], ['c_baju_' + d.b, o => o.shirt], [d.p, o => o.pants], ['c_' + d.r, o => o.hair], ['c_sepatu', () => 0x1c1c20], ['mata', () => 0x140d0a]]) {
         const idle = bake(name, d.i), up = bake(name, v % 2 ? 'sorakB' : 'sorakA'), m = new THREE.InstancedMesh(idle, mat, L.length); mats.forEach((q, i) => { m.setMatrixAt(i, q); m.setColorAt(i, col.set(c(cols[i]))); }); m.frustumCulled = false; m.receiveShadow = false; m.castShadow = name === d.p; grp.add(m); sets.push([m, idle, up]);
       }
       grp.userData = { k: v, up: false, cheer(on) { if (on === this.up) return; this.up = on; for (const [m, a, b] of sets) m.geometry = on ? b : a; } }; parent.add(grp); out.push(grp);
     });
     return out;
   }
-  return { Player, CHARS, KIT, crowd };
+  return { Player, Extra, SKINS, CHARS, KIT, crowd };
 };

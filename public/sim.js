@@ -17,6 +17,30 @@
   const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const START = [[-1.6, 0], [-9, -8], [-9, 8], [-26.5, 0]];
 
+  // Guru yang sesekali melintas di halaman SD. Hanya bergantung pada waktu, jadi semua layar melihat hal yang sama.
+  const GURU = { every: 46, first: 14, n: 4 };
+  function guru(t, v) {
+    if (v !== 0) return null;
+    const q = t + GURU.every - GURU.first, k = Math.floor(q / GURU.every); let u = q - k * GURU.every; if (k < 1) return null;
+    const h = n => { const a = Math.sin(k * 12.9898 + n * 78.233) * 43758.5453; return a - Math.floor(a); };
+    const sp = [1.9, 2.3, 1.7, 2.7][k % 4], a = h(1) < 0.5 ? -1 : 1, g = a < 0 ? -11 : 4, mid = (h(2) - 0.5) * 16, out = h(3) < 0.5 ? (a < 0 ? 4 : -11) : null;
+    // lewat gerbang belakang, lalu ke gerbang satunya atau keluar lewat sisi dekat kamera
+    const P = out === null ? [[g, -23], [g, -18], [mid, 2], [mid * 0.6, 24]] : [[g, -23], [g, -18], [mid, -4 + h(4) * 8], [out, -18], [out, -23]];
+    if (h(5) < 0.5) P.reverse();
+    for (let i = 0; i + 1 < P.length; i++) {
+      const dx = P[i + 1][0] - P[i][0], dz = P[i + 1][1] - P[i][1], T = hyp(dx, dz) / sp;
+      if (u < T) return { x: P[i][0] + dx * u / T, z: P[i][1] + dz * u / T, vx: dx / T, vz: dz / T, dir: Math.atan2(dx, dz), n: (k * 3 + Math.floor(h(6) * 2)) % GURU.n, k };
+      u -= T;
+    }
+    return null;
+  }
+  // Tombol tekan (X saat bertahan): lari otomatis menutup pembawa bola, arah stik tetap berpengaruh.
+  function steer(p, i, b, inp) {
+    if (!inp.pr || b.o === i || b.o >= 0 && teamOf(b.o) === teamOf(i)) return inp;
+    const x = b.x + b.vx * 0.22 - p.x, z = b.z + b.vz * 0.22 - p.z, d = hyp(x, z); if (d < 0.5) return inp;
+    return { ...inp, x: x / d + inp.x * 0.35, z: z / d + inp.z * 0.35 };
+  }
+
   // Gerak satu pemain. Dipakai juga untuk prediksi di sisi klien.
   function move(p, inp, dt, hasBall) {
     let mx = inp.x, mz = inp.z;
@@ -24,7 +48,7 @@
     if (m > 1) { mx /= m; mz /= m; }
     const sprint = inp.sp && m > 0.3 && p.st > 0.02;
     let rate = 9;
-    let sp = (sprint ? 8.6 : 6.3) * (hasBall ? 0.88 : 1) * (inp.k || 1);
+    let sp = (sprint ? 8.6 : 6.3) * (hasBall ? 0.88 : 1) * (inp.k || 1) * (inp.cc ? 0.62 : 1);
     if (p.act === ACT.SLIDE) {
       const f = p.actT > 0.45 ? 10.5 : 0.5;
       mx = Math.sin(p.dir); mz = Math.cos(p.dir); sp = f; rate = 14;
@@ -98,25 +122,26 @@
     drop(id) { const s = this.slotOf(id); if (s >= 0) this.ctrl[s] = null; delete this.inp[id]; }
     swap(from, to) { this.ctrl[to] = this.ctrl[from]; this.ctrl[from] = null; }
 
-    // Tombol peserta: 'shoot' (tendang/tekel) dan 'pass' (oper/ganti pemain).
+    // Perintah peserta: shoot, pass, lob, thru (butuh bola), slide, switch.
     cmd(id, type, pow) {
       const i = this.slotOf(id);
       if (i < 0 || this.phase !== PH.PLAY) return;
-      const p = this.p[i], b = this.b, inp = this.inp[id] || { x: 0, z: 0 };
-      const near = b.o < 0 && !(b.lock === i + 1 && b.free < 0.25) && hyp(b.x - p.x, b.z - p.z) < 1.7 && b.y < 2;
-      if (b.o === i || near) {
-        if (p.act === ACT.STUN || p.act === ACT.SLIDE) return;
-        if (type === 'shoot') this.shoot(i, clamp(+pow || 0, 0, 1), inp); else this.pass(i, inp);
-      } else if (type === 'shoot') {
-        if (i % 4 === 3 && Math.abs(p.x) > F.L - 7) this.dive(i, b.z > p.z ? 1 : -1); else this.slide(i);
-      } else {
+      const p = this.p[i], b = this.b, inp = this.inp[id] || { x: 0, z: 0 }, w = clamp(+pow || 0, 0, 1);
+      if (type === 'switch') {
         const t = teamOf(i); let best = -1, bd = 1e9;
-        for (let k = t * 4; k < t * 4 + 3; k++) if (k !== i && this.ctrl[k] === null) {
-          const d = hyp(this.p[k].x - b.x, this.p[k].z - b.z);
-          if (d < bd) { bd = d; best = k; }
-        }
+        for (let k = t * 4; k < t * 4 + 3; k++) if (k !== i && this.ctrl[k] === null) { const d = hyp(this.p[k].x - b.x, this.p[k].z - b.z); if (d < bd) { bd = d; best = k; } }
         if (best >= 0) this.swap(i, best);
-      }
+      } else if (type === 'slide') {
+        if (b.o === i) return;
+        if (i % 4 === 3 && Math.abs(p.x) > F.L - 7) this.dive(i, b.z > p.z ? 1 : -1); else this.slide(i);
+      } else if (!this.play(i, type, w, inp)) p.q = { type, pow: w, t: 1.1 }; // ditahan dulu: dimainkan satu sentuhan saat bola datang
+    }
+    play(i, type, w, inp) {
+      const p = this.p[i], b = this.b, near = b.o < 0 && !(b.lock === i + 1 && b.free < 0.25) && hyp(b.x - p.x, b.z - p.z) < 1.7 && b.y < 2;
+      if (b.o !== i && !near || p.act === ACT.STUN || p.act === ACT.SLIDE) return false;
+      p.q = null;
+      if (type === 'shoot') this.shoot(i, w, inp); else if (type === 'lob') this.lob(i, w, inp); else if (type === 'thru') this.thru(i, w, inp); else this.pass(i, inp, w);
+      return true;
     }
 
     // ---- aksi ----
@@ -151,16 +176,27 @@
       this.kick(i, ux / n * speed, clamp((h - b.y) / T + G * T / 2, 0, 9), uz / n * speed);
       this.event('kick', i, Math.round(pow * 100));
     }
-    pass(i, inp) {
-      const p = this.p[i], b = this.b, t = teamOf(i);
-      const face = inp && hyp(inp.x, inp.z) > 0.25 ? Math.atan2(inp.x, inp.z) : p.dir;
+    mate(i, inp, far, lead = 0) { // rekan terbaik di arah stik; far = jarak yang diinginkan (0 = bebas)
+      const p = this.p[i], t = teamOf(i), face = inp && hyp(inp.x, inp.z) > 0.25 ? Math.atan2(inp.x, inp.z) : p.dir;
       let best = -1, bs = -1e9;
       for (let k = t * 4; k < t * 4 + 4; k++) if (k !== i) {
-        const q = this.p[k], dx = q.x - p.x, dz = q.z - p.z, d = hyp(dx, dz);
-        const s = -Math.abs(angDiff(Math.atan2(dx, dz), face)) * 9 - d * 0.18 - (k % 4 === 3 ? 7 : 0);
+        const q = this.p[k], dx = q.x + side(t) * lead - p.x, dz = q.z - p.z, d = hyp(dx, dz);
+        const s = -Math.abs(angDiff(Math.atan2(dx, dz), face)) * 9 - (far ? Math.abs(d - far) * 0.3 : d * 0.18) - (k % 4 === 3 ? 7 : 0);
         if (s > bs) { bs = s; best = k; }
       }
-      this.passTo(i, best);
+      return best;
+    }
+    pass(i, inp, pow = 0) { this.passTo(i, this.mate(i, inp, pow > 0.3 ? 6 + pow * 26 : 0)); }
+    sent(i, k) { this.b.shot = -1; this.b.tgt = k; this.event('pass', i); if (this.ctrl[i] !== null && this.ctrl[k] === null && k % 4 !== 3) this.swap(i, k); }
+    lob(i, pow, inp) { // umpan lambung atau silang
+      const b = this.b, k = this.mate(i, inp, 12 + pow * 24), q = this.p[k], d0 = hyp(q.x - b.x, q.z - b.z), T = 0.75 + d0 * 0.028;
+      const tx = clamp(q.x + q.vx * T * 0.8, -F.L + 1.5, F.L - 1.5), tz = clamp(q.z + q.vz * T * 0.8, -F.W + 1.5, F.W - 1.5);
+      this.kick(i, (tx - b.x) / T * 1.05, G * T / 2 + (0.5 - b.y) / T, (tz - b.z) / T * 1.05); this.sent(i, k);
+    }
+    thru(i, pow, inp) { // umpan terobosan ke ruang di depan rekan
+      const b = this.b, t = teamOf(i), s = side(t), k = this.mate(i, inp, 0, 5), q = this.p[k], lead = 4 + pow * 8;
+      const tx = clamp(q.x + s * lead + q.vx * 0.3, -F.L + 2.5, F.L - 2.5), tz = clamp(q.z * 0.92 + q.vz * 0.4, -F.W + 1.5, F.W - 1.5), d = hyp(tx - b.x, tz - b.z) || 1, v = 7 + d * 0.72;
+      this.kick(i, (tx - b.x) / d * v, 0.4, (tz - b.z) / d * v); this.sent(i, k);
     }
     passTo(i, k) {
       const b = this.b, q = this.p[k];
@@ -171,8 +207,7 @@
         tx = clamp(q.x + q.vx * T * 0.8, -F.L + 1, F.L - 1); tz = clamp(q.z + q.vz * T * 0.8, -F.W + 1, F.W - 1);
       }
       this.kick(i, (tx - b.x) / d * v, d > 15 ? 3.4 : 0.4, (tz - b.z) / d * v);
-      b.shot = -1; b.tgt = k; this.event('pass', i);
-      if (this.ctrl[i] !== null && this.ctrl[k] === null && k % 4 !== 3) this.swap(i, k);
+      this.sent(i, k);
     }
     rnd() { return Math.random(); }
 
@@ -207,11 +242,11 @@
         const p = P[i];
         this.tickAct(p, dt); p.cd = Math.max(0, p.cd - dt);
         let inp;
-        if (this.ctrl[i] !== null) inp = this.inp[this.ctrl[i]] || { x: 0, z: 0, sp: 0 };
-        else { p.think -= dt; if (p.think <= 0 || i % 4 === 3) { p.think = 0.1 + this.rnd() * 0.08; this.bot(i); } inp = p.bi; }
+        if (this.ctrl[i] !== null) { inp = steer(p, i, b, this.inp[this.ctrl[i]] || { x: 0, z: 0, sp: 0 }); if (p.q) { p.q.t -= dt; if (p.q.t <= 0) p.q = null; else this.play(i, p.q.type, p.q.pow, inp); } }
+        else { p.q = null; p.think -= dt; if (p.think <= 0 || i % 4 === 3) { p.think = 0.1 + this.rnd() * 0.08; this.bot(i); } inp = p.bi; }
         move(p, inp, dt, b.o === i);
       }
-      this.collide();
+      this.collide(); this.teacher();
       this.contest(dt);
       this.ball(dt);
     }
@@ -226,6 +261,15 @@
           const k = (0.8 - d) / d / 2;
           P[i].x -= dx * k; P[i].z -= dz * k; P[j].x += dx * k; P[j].z += dz * k;
         }
+      }
+    }
+    teacher() { // bola memantul dari guru, pemain tidak bisa menembusnya
+      const g = guru(this.t, this.v), b = this.b; if (!g) return;
+      for (const p of this.p) { const dx = p.x - g.x, dz = p.z - g.z, d = hyp(dx, dz); if (d < 0.85 && d > 1e-3) { p.x = clamp(g.x + dx / d * 0.85, -F.L + 0.35, F.L - 0.35); p.z = clamp(g.z + dz / d * 0.85, -F.W + 0.35, F.W - 0.35); } }
+      const dx = b.x - g.x, dz = b.z - g.z, d = hyp(dx, dz) || 1e-3;
+      if (b.o < 0 && d < 0.6 && b.y < 2) {
+        const nx = dx / d, nz = dz / d, vn = (b.vx - g.vx) * nx + (b.vz - g.vz) * nz; b.x = g.x + nx * 0.62; b.z = g.z + nz * 0.62;
+        if (vn < 0) { const hard = vn < -5; b.vx -= nx * vn * 1.5; b.vz -= nz * vn * 1.5; if (hard) { b.vy = 2.5; b.shot = -1; this.event('guru', g.n); } }
       }
     }
     gain(i) {
@@ -250,7 +294,8 @@
             p.press += dt;
             if (p.press > 0.34) {
               p.press = -0.35;
-              if (this.rnd() < 0.5) { P[o].cd = 0.6; this.gain(i); this.event('steal', i); return; }
+              const oi = this.inp[this.ctrl[o]], me = this.inp[this.ctrl[i]]; // kontrol ketat lebih sulit direbut, menekan lebih efektif
+              if (this.rnd() < (oi && oi.cc ? 0.28 : 0.5) + (me && me.pr ? 0.12 : 0)) { P[o].cd = 0.6; this.gain(i); this.event('steal', i); return; }
             }
           } else p.press = Math.min(p.press, 0) ;
         }
@@ -349,7 +394,8 @@
     // ---- bot ----
     plan() {
       const b = this.b, P = this.p;
-      this.chase = [-1, -1];
+      this.chase = [-1, -1]; this.squeeze = [0, 0]; this.rush = [0, 0];
+      this.ctrl.forEach((c, i) => { const q = c !== null && this.inp[c]; if (q) { if (q.sq) this.squeeze[teamOf(i)] = 1; if (q.gk) this.rush[teamOf(i)] = 1; } });
       for (let t = 0; t < 2; t++) {
         let bd = 1e9;
         for (let i = t * 4; i < t * 4 + 3; i++) {
@@ -428,6 +474,7 @@
           if (dd < md) { md = dd; m = k; }
         }
         const first = [0, 1, 2].map(k => k + t * 4).filter(k => k !== this.chase[t] && this.ctrl[k] === null)[0] === i;
+        if (first && this.squeeze[t] && b.o >= 0) { const d = hyp(b.x - p.x, b.z - p.z); if (d < 1.8 && d > 1 && p.cd <= 0 && this.rnd() < 0.03) return this.slide(i); return this.go(i, b.x - s * 0.4, b.z, 1, 1); }
         if (first || m < 0) this.go(i, ox, oz, 1);
         else { const q = this.p[m]; this.go(i, q.x - s * 2, q.z * 0.85, 1); }
       }
@@ -450,6 +497,7 @@
       }
       if (b.o < 0 && sp < 9 && Math.abs(dx) < 8 && d < 6 && this.chase[t] >= 0 &&
         this.p.every((q, k) => teamOf(k) === t || hyp(q.x - b.x, q.z - b.z) > d - 0.5)) return this.go(i, b.x, b.z, 1, 1);
+      if (this.rush[t] && !(b.o >= 0 && teamOf(b.o) === t) && Math.abs(dx) < 18) return this.go(i, b.x, b.z, 1, 1);
       const out = clamp(Math.abs(dx) * 0.14, 0.9, 3.2), n = hyp(dx, b.z) || 1;
       this.go(i, hx + s * out, clamp(b.z / n * out * 1.3, -2.4, 2.4), 0, 0.9);
     }
@@ -487,6 +535,6 @@
       Array.isArray(k.e) && k.e.length <= 6 && k.e.every(e => Array.isArray(e) && Number.isFinite(e[0]) && typeof e[1] === 'string') &&
       Array.isArray(k.s) && k.s.length === 2 && k.s.every(a => nums(a, 3)) && nums(k.g, 3) && k.g[1] >= 0 && k.g[1] < 8;
   }
-  const api = { Sim, F, PH, ACT, ACT_T, move, teamOf, side, clamp, angDiff, valid, LOOKS };
+  const api = { Sim, guru, steer, F, PH, ACT, ACT_T, move, teamOf, side, clamp, angDiff, valid, LOOKS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BM = api;
 })(typeof self !== 'undefined' ? self : this);

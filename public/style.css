@@ -30,21 +30,28 @@ h1{font:400 44px/1 Bungee,Impact,sans-serif;margin:4px 0 0}h2{font-size:16px;fon
 #big{position:absolute;inset:26% 0 auto;text-align:center;font:400 clamp(40px,9vw,104px)/1 Bungee,Impact,sans-serif;text-shadow:0 4px 0 #0b2f3a,0 0 24px #0008}#big small{display:block;font:700 24px/1.4 "Barlow Semi Condensed",sans-serif;text-shadow:0 2px 6px #000}
 #radar{position:absolute;left:50%;bottom:calc(10px + var(--sb));transform:translateX(-50%);width:168px;height:108px;border-radius:6px;opacity:.9}
 #me{position:absolute;left:calc(16px + var(--sl));bottom:calc(40px + var(--sb));width:170px;font-size:18px;text-shadow:0 1px 4px #000}#me i,#pow{display:block;height:8px;background:#0008;border-radius:4px;overflow:hidden}#me u{display:block;height:100%;background:#7be36b}
-#pow{position:absolute;left:50%;bottom:calc(128px + var(--sb));transform:translateX(-50%);width:200px;height:12px}#pow u{display:block;height:100%;background:linear-gradient(90deg,#ffe27a,#ff5a1f);background-size:200px}
+#pow{position:absolute;left:0;top:0;width:96px;height:9px;border:1px solid #fff}#pow u{display:block;height:100%;background:linear-gradient(90deg,#ffe27a,#ff5a1f);background-size:96px}
 #keys{position:absolute;left:calc(16px + var(--sl));top:calc(46px + var(--st));font-size:14px;text-shadow:0 1px 4px #000}
 #emo{position:absolute;right:calc(10px + var(--sr));top:calc(60px + var(--st));display:flex;flex-direction:column;gap:6px}#emo button{background:#0b2f3a99;font-size:15px;min-height:44px;padding:4px 12px}
 #tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}#tags div{position:absolute;left:0;top:0;text-align:center;font-size:15px;line-height:1.2;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;will-change:transform}#tags em{display:block;font-style:normal;background:#fff;color:#0b2f3a;border-radius:10px;padding:3px 10px;margin-bottom:3px;text-shadow:none;font-size:17px}#tags em:empty{display:none}
 .touch #keys{display:none}#me{bottom:auto;top:calc(8px + var(--st));width:140px;font-size:16px}
 #stick{position:absolute;width:120px;height:120px;border-radius:50%;background:#ffffff1a;border:2px solid #ffffff66;left:calc(24px + var(--sl));bottom:calc(24px + var(--sb))}#stick i{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:#ffffff70}
 #touch button{position:absolute;border-radius:50%;padding:0;background:#0b2f3a59;border:2px solid #ffffff80;touch-action:none;text-shadow:0 1px 3px #000a}
-#tShoot{width:92px;height:92px;right:calc(18px + var(--sr));bottom:calc(20px + var(--sb));font-size:18px}#touch #tShoot{background:#ff5a1f66;color:#fff}#touch button.on,#touch #tShoot.on{background:#ffffffb3;color:#0b2f3a;text-shadow:none}#tPass{width:74px;height:74px;right:calc(122px + var(--sr));bottom:calc(16px + var(--sb))}#tRun{width:66px;height:66px;right:calc(94px + var(--sr));bottom:calc(104px + var(--sb))}
+
 #radar{width:112px;height:72px}
 body.narrow #board{top:calc(58px + var(--st))}body.narrow #board b{display:none}body.narrow h1{font-size:38px}body.narrow #emo{top:calc(108px + var(--st))}body.narrow #radar{bottom:calc(190px + var(--sb))}
 body.short #emo button{min-height:34px;font-size:13px}body.short #emo{top:calc(58px + var(--st))}body.short #board{line-height:32px;font-size:15px}body.short #board #s0,body.short #board #s1{line-height:32px;font-size:18px}
 #emo{display:grid;grid-template-columns:auto auto}.credit{font-size:14px;font-weight:500;color:var(--soft)}.credit a{color:inherit}
-body:not(.touch) :is(#touch button,#stick)::after{content:attr(data-k);position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:600;opacity:.85;text-shadow:0 1px 3px #000}
+body:not(.touch) #touch button::after{content:attr(data-k);position:absolute;right:-4px;top:-4px;min-width:22px;height:22px;border-radius:6px;background:#fff;color:#0b2f3a;font:700 14px/22px 'Barlow Semi Condensed',sans-serif;text-shadow:none}body:not(.touch) #stick::after{content:attr(data-k);position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:600;opacity:.85;text-shadow:0 1px 3px #000}
 body.narrow #keys{display:none}
 .chars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.chars button{padding:0 0 4px;overflow:hidden;font-size:14px;line-height:1.15;border:2px solid transparent}.chars canvas{display:block;width:100%;aspect-ratio:1;margin-bottom:4px}.chars span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chars button[aria-pressed=true]{background:#fff;color:#0b2f3a;border-color:#ffe27a}
 body.rot{position:fixed;left:0;top:0;transform-origin:0 0;transform:translateX(100vw) rotate(90deg);--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px)}
 .go{position:sticky;bottom:0;z-index:1}#land{display:none}@media(orientation:portrait){.touch #land{display:block}}
 .go{box-shadow:0 26px 0 var(--deep),0 -8px 14px var(--deep)}
+#touch button{width:66px;height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:13px;line-height:1.1;background:#0b1c2466;border-color:#ffffff59}
+#touch button.on{background:#ffffffa6;color:#0b2f3a;text-shadow:none}#touch svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}#touch b{font-size:17px}
+#bT svg{color:#4fe0a8}#bO svg{color:#ff6b6b}#bX svg{color:#8fb4ff}#bS svg{color:#ff9be0}
+#bX{right:calc(74px + var(--sr));bottom:calc(12px + var(--sb))}#bT{right:calc(74px + var(--sr));bottom:calc(128px + var(--sb))}#bO{right:calc(14px + var(--sr));bottom:calc(70px + var(--sb))}#bS{right:calc(134px + var(--sr));bottom:calc(70px + var(--sb))}
+#touch #bL1,#touch #bR1{width:64px;height:48px;border-radius:14px}#bR1{right:calc(204px + var(--sr));bottom:calc(14px + var(--sb))}#bL1{right:calc(210px + var(--sr));bottom:calc(120px + var(--sb))}
+#stick.dash{border-color:#ffe27a;background:#ffe27a33}
+#help summary{cursor:pointer;min-height:44px;line-height:44px;font-weight:700}#help table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:8px}#help th,#help td{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--line);font-weight:500}#help tbody th{font-weight:700;font-size:17px}

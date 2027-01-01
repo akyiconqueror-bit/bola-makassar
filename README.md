@@ -15,6 +15,7 @@ Pasang di hosting Node mana pun yang mendukung WebSocket, satu instance saja kar
 - `public/world.js` tampilan 3D, `public/map.js` tapak bangunan dari OpenStreetMap
 - `public/human.js` karakter pemain dan penonton; `public/people.js` dibuat oleh `node tools/build-people.js`
 - `public/gfx.js` tekstur foto, cahaya HDR, partikel, olah akhir; `public/tex/` dan `public/env.js` dibuat `tools/build-assets.py` dari Poly Haven (CC0): kloofendal_48d_partly_cloudy_puresky, qwantani_night_puresky, small_hangar_01, dan sembilan tekstur yang tercantum di skrip
+- `public/life.js` guru, murid, dan suasana SD
 - `public/game.js` menu, kontrol, suara, sinkronisasi
 - `server.js` server web dan perantara room
 
