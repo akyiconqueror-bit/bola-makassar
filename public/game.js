@@ -4,7 +4,7 @@
   const $ = id => document.getElementById(id);
   const TEAM = ['Ayam Jantan', 'Pinisi'];
   const BOTS = ['Aco', 'Baso', 'Ical', 'Daeng', 'Anca', 'Tompo', 'Rewa', 'Tola'];
-  const VEN = [['SDN Monginsidi', 'Halaman beton sekolah, bola lebih memantul', '#cdbf9f'], ['Futsal Holic Pelita', 'Indoor, lantai licin dan cepat', '#1463a8'], ['Mini Soccer Pelita Kasih', 'Monginsidi Baru, rumput sintetis', '#2b6a35']];
+  const VEN = [['SDN Monginsidi', 'Halaman beton sekolah, bola lebih memantul', '#cdbf9f'], ['Futsal Holic Pelita', 'Indoor, rumput sintetis, bola cepat', '#7fb536'], ['Mini Soccer Pelita Kasih', 'Monginsidi Baru, malam hari', '#2c7838']];
   const EMO = ['Ewako!', 'Oper!', 'Mantap!', 'Jaga belakang!'];
   const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('bm.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bm.' + k, JSON.stringify(v)); } catch {} } };
   const cfg = { venue: clamp(store.get('venue', 0) | 0, 0, 2), len: store.get('len', 180), name: store.get('name', '') };

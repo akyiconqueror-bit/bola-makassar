@@ -41,7 +41,7 @@ window.BMWorld = function (THREE, canvas) {
   const rnd = (s => () => ((s = Math.imul(s ^ s >>> 15, s | 1), s ^= s + Math.imul(s ^ s >>> 7, s | 61)), ((s ^ s >>> 14) >>> 0) / 4294967296))(77);
 
   // ---- permukaan lapangan dengan garis ----
-  function court(g, paint, line, rough) {
+  function court(g, paint, line, rough, dee) {
     const W = 2048, H = Math.round(W * (F.W + 1) / (F.L + 1)), u = W / (2 * (F.L + 1));
     const t = tex(W, H, c => {
       const X = x => (x + F.L + 1) * u, Z = z => (z + F.W + 1) * u;
@@ -52,6 +52,12 @@ window.BMWorld = function (THREE, canvas) {
       c.beginPath(); c.moveTo(X(0), Z(-F.W + e)); c.lineTo(X(0), Z(F.W - e)); c.stroke();
       c.beginPath(); c.arc(X(0), Z(0), 4 * u, 0, 7); c.stroke(); c.beginPath(); c.arc(X(0), Z(0), 0.25 * u, 0, 7); c.fill();
       for (const s of [-1, 1]) {
+        if (dee) { // garis kiper melengkung dan busur sudut, seperti lapangan futsal
+          const gx = X(s * (F.L - e)), a = s > 0 ? [Math.PI * 1.5, Math.PI, true] : [Math.PI * 1.5, 0, false];
+          c.beginPath(); c.arc(gx, Z(-3.2), 6 * u, a[0], a[1], a[2]); c.lineTo(X(s * (F.L - e - 6)), Z(3.2)); c.arc(gx, Z(3.2), 6 * u, a[1], Math.PI / 2, a[2]); c.stroke();
+          for (const q of [-1, 1]) { c.beginPath(); c.arc(gx, Z(q * (F.W - e)), 1.3 * u, 0, 7); c.stroke(); }
+          c.beginPath(); c.arc(X(s * (F.L - 6.3)), Z(0), 0.18 * u, 0, 7); c.fill(); continue;
+        }
         c.beginPath(); c.moveTo(X(s * (F.L - e)), Z(-8)); c.lineTo(X(s * (F.L - 6.5)), Z(-3.2 - 1.6));
         c.lineTo(X(s * (F.L - 6.5)), Z(4.8)); c.lineTo(X(s * (F.L - e)), Z(8)); c.stroke();
         c.beginPath(); c.arc(X(s * (F.L - 8.5)), Z(0), 0.2 * u, 0, 7); c.fill();
@@ -198,46 +204,57 @@ window.BMWorld = function (THREE, canvas) {
     return g;
   }
 
-  // ---- 2. Futsal Holic Pelita, gedung indoor ----
+  // ---- 2. Futsal Holic Pelita ----
+  // Mengikuti foto bagian dalam gedung: rumput sintetis belang, tiang toska, dinding krem-marun,
+  // lantai keramik kuning, jaring hitam, dan lapangan kedua di belakang jaring.
   function futsal() {
     const g = new THREE.Group();
-    ground(g, 0x39424c);
-    court(g, (c, W, H, X, Z, u) => {
-      c.fillStyle = '#1463a8'; c.fillRect(0, 0, W, H);
-      c.fillStyle = '#f08a1c'; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(X(s * F.L), Z(-8)); c.lineTo(X(s * (F.L - 6.5)), Z(-4.8)); c.lineTo(X(s * (F.L - 6.5)), Z(4.8)); c.lineTo(X(s * F.L), Z(8)); c.fill(); }
-      c.beginPath(); c.arc(X(0), Z(0), 4 * u, 0, 7); c.fill();
-      c.strokeStyle = '#0000001c'; c.lineWidth = 1.5; for (let i = 0; i < 58; i++) { c.beginPath(); c.moveTo(i * u, 0); c.lineTo(i * u, H); c.stroke(); } for (let i = 0; i < 38; i++) { c.beginPath(); c.moveTo(0, i * u); c.lineTo(W, i * u); c.stroke(); }
-    }, '#ffffff', 0.38);
-    goals(g, 0xe8332b); kerb(g, mat(0xf08a1c), 0.5); fence(g, 0xbfe3d0, 0.28, 8, 0.5);
-    const ribs = tex(512, 64, (c, w, h) => { for (let i = 0; i < w; i += 16) { c.fillStyle = '#cfd6da'; c.fillRect(i, 0, 16, h); c.fillStyle = '#aab4ba'; c.fillRect(i, 0, 5, h); } });
-    ribs.wrapS = THREE.RepeatWrapping; ribs.repeat.x = 5;
-    const wm = new THREE.MeshStandardMaterial({ map: ribs, roughness: 0.6 }), steel = mat(0x8c2f22, { roughness: 0.5 });
-    box(g, wm, 0, 8, -28, 90, 16, 0.4); for (const s of [-1, 1]) { const o = box(g, wm, s * 42, 8, 0, 90, 16, 0.4); o.rotation.y = Math.PI / 2; }
-    box(g, mat(0x1b3f66), 0, 1.5, -27.7, 90, 3, 0.2);
-    const st = []; for (let i = -4; i <= 4; i++) st.push([i * 10, 8, -27.4, 0.5, 16, 0.5]); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) st.push([s * 41.4, 8, -24 + i * 13, 0.5, 16, 0.5]);
-    for (let i = -4; i <= 4; i++) for (let k = 0; k < 2; k++) st.push([i * 10, 15.4 - k * 1.4, -17, 0.25, 0.25, 22]);
-    for (let i = -4; i <= 4; i++) for (let k = 0; k < 8; k++) st.push([i * 10, 14.7, -27 + k * 2.8, 0.14, 1.4, 0.14]);
-    inst(g, BOX, steel, st);
-    const roof = new THREE.Mesh(new THREE.PlaneGeometry(90, 26), mat(0x8f9aa1, { side: THREE.DoubleSide })); roof.rotation.x = Math.PI / 2; roof.position.set(0, 15.8, -15); g.add(roof);
-    const lamps = []; for (let i = -3; i <= 3; i++) for (const z of [-22, -10]) lamps.push([i * 12, 13.4, z, 3.4, 0.16, 0.7]); inst(g, BOX, glow(0xffffff), lamps);
-    sign(g, 'FUTSAL HOLIC', 0, 10.2, -27.1, 26, 4, '#101c2b', '#ff9d2e', 0, true); sign(g, 'PELITA', 0, 6.9, -27.1, 10, 1.9, '#e8332b', '#ffffff', 0, true);
-    sign(g, 'EWAKO!', -27, 9, -27.1, 13, 3, '#1463a8', '#ffffff'); sign(g, 'SALAMA\u2019KI', 27, 9, -27.1, 13, 3, '#1463a8', '#ffffff');
-    // Tribun kecil
-    const sp = []; for (let r = 0; r < 3; r++) { box(g, mat(r % 2 ? 0x2b5d8c : 0x244e76), 0, 0.4 + r * 0.55, -21.2 - r * 1.3, 56, 0.9 + r * 1.1, 1.3, true); for (let i = 0; i < 40; i++) if (rnd() < 0.72) sp.push([-27 + i * 1.38 + rnd() * 0.4, 0.85 + r * 1.1, -21.2 - r * 1.3, 0.95]); }
-    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) sp.push([s * (32 + rnd() * 3), 0, -13 + i * 2.6 + rnd(), 1]);
-    crowd(g, sp, [0xe0262f, 0xf4f6f8, 0xffcf3a, 0x222a33, 0x2f9e78, 0xf08a1c], [0x20252d, 0x2d4263, 0x5a5148]);
+    const tile = tex(512, 512, (c, w, h) => { c.fillStyle = '#b98f52'; c.fillRect(0, 0, w, h); for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) { c.fillStyle = ['#e6c07a', '#dcb36a', '#ebca8b', '#d6a95f'][rnd() * 4 | 0]; c.fillRect(x * 64 + 2, y * 64 + 2, 60, 60); } });
+    tile.wrapS = tile.wrapT = THREE.RepeatWrapping; tile.repeat.set(24, 24);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ map: tile, roughness: 0.3 })); fl.rotation.x = -Math.PI / 2; fl.position.y = -0.03; fl.receiveShadow = true; g.add(fl);
+    const turf = (c, W, H) => { const n = 14; for (let i = 0; i < n; i++) { c.fillStyle = i % 2 ? '#7fb536' : '#3c6f3a'; c.fillRect(i * W / n, 0, W / n + 1, H); } for (let i = 0; i < 26000; i++) { c.fillStyle = rnd() < 0.5 ? '#0d2a1022' : '#e6ffb01c'; c.fillRect(rnd() * W, rnd() * H, 2, 4); } };
+    court(g, turf, '#f2f2ea', 0.95, true);
+    goals(g, 0xf4f4f0);
+    // Lapangan kedua di balik jaring pembatas
+    const t2 = tex(1024, 512, (c, W, H) => { turf(c, W, H); c.strokeStyle = '#f2f2ea'; c.lineWidth = 4; c.strokeRect(8, 8, W - 16, H - 16); c.beginPath(); c.moveTo(W / 2, 8); c.lineTo(W / 2, H - 8); c.stroke(); c.beginPath(); c.arc(W / 2, H / 2, 60, 0, 7); c.stroke(); for (const x of [8, W - 8]) { c.beginPath(); c.arc(x, H / 2, 120, 0, 7); c.stroke(); } });
+    const c2 = new THREE.Mesh(new THREE.PlaneGeometry(58, 24), new THREE.MeshStandardMaterial({ map: t2, roughness: 1 })); c2.rotation.x = -Math.PI / 2; c2.position.set(0, 0.005, -34); c2.receiveShadow = true; g.add(c2);
+    const gw = mat(0xf4f4f0); for (const s of [-1, 1]) { for (const z of [-36.5, -31.5]) cyl(g, gw, s * 28.4, 1.2, z, 0.08, 2.4); cyl(g, gw, s * 28.4, 2.4, -34, 0.08, 5).rotation.x = Math.PI / 2; }
+    kerb(g, mat(0x2a2c2a), 0.14); fence(g, 0x20262a, 0.5, 9, 0.1);
+    grid(g, 0x17b892, 0.45, [-1, 1].map(s => [[s * (F.L + 2.1), 0, -5], [s * (F.L + 2.1), 0, 5], [s * (F.L + 2.1), 4, -5], 36, 14])); // jaring hijau di belakang gawang
+    const teal = mat(0x1f8f80, { roughness: 0.5 }), cream = mat(0xe6cdb0), pinkW = mat(0xd8a28c), maroon = mat(0x8d2a30), ochre = mat(0xc88a3a), dark = mat(0x2b2f31);
+    // Dinding: ujung merah muda-marun, sisi krem-oker
+    box(g, cream, 0, 4.2, -48, 100, 8.4, 0.4); box(g, ochre, 0, 1, -47.7, 100, 2, 0.3); box(g, mat(0x5d666b), 0, 11, -48, 100, 6, 0.5);
+    for (const s of [-1, 1]) { box(g, pinkW, s * 38, 4.2, -14, 0.4, 8.4, 70); box(g, maroon, s * 37.8, 1, -14, 0.3, 2, 70); box(g, mat(0x5d666b), s * 38, 11, -14, 0.5, 6, 70); }
+    // Mural pemain di dinding
+    const mural = (x, z, ry, w, bg, fg, n) => { const t = tex(512, 320, (c, W, H) => { c.fillStyle = bg; c.fillRect(0, 0, W, H); c.fillStyle = '#ffffff22'; for (let i = 0; i < 7; i++) { c.beginPath(); c.moveTo(W / 2, H / 2); c.arc(W / 2, H / 2, W, i * 0.9, i * 0.9 + 0.4); c.fill(); } c.strokeStyle = fg; c.fillStyle = fg; c.lineCap = 'round'; c.lineWidth = 30; const L = (...p) => { c.beginPath(); c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.stroke(); }; c.beginPath(); c.arc(262, 62, 26, 0, 7); c.fill(); c.lineWidth = 46; L(255, 110, 236, 176); c.lineWidth = 26; L(236, 190, 190, 236, 150, 286); L(244, 190, 306, 220, 352, 196); c.lineWidth = 18; L(262, 110, 320, 140); L(244, 112, 186, 146); c.beginPath(); c.arc(394, 204, 20, 0, 7); c.fillStyle = '#fff'; c.fill(); c.font = '400 44px Bungee, Impact, sans-serif'; c.fillText(n, 26, 60); });
+      const o = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.625), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 })); o.position.set(x, 4.8, z); o.rotation.y = ry; g.add(o); };
+    mural(-24, -47.6, 0, 9, '#2f6fa8', '#12263c', '10'); mural(-9, -47.6, 0, 9, '#c8503c', '#3a1410', '7'); mural(24, -47.6, 0, 9, '#2f6fa8', '#12263c', '9'); mural(-37.7, -12, Math.PI / 2, 9, '#2f6fa8', '#12263c', '8'); mural(37.7, -12, -Math.PI / 2, 9, '#2f6fa8', '#12263c', '11');
+    sign(g, 'FUTSAL HOLIC', 8, 5.2, -47.6, 17, 2.6, '#173a5a', '#ffffff');
+    // Rangka atap dan lampu bulat
+    const st = []; for (let i = -3; i <= 3; i++) { st.push([i * 11, 6.5, -20.3, 0.5, 13, 0.5], [i * 11, 13, -22, 0.35, 0.5, 52]); } for (let k = 0; k < 7; k++) st.push([0, 13.3, -46 + k * 7, 80, 0.22, 0.22]); inst(g, BOX, teal, st, false);
+    const zinc = tex(512, 64, (c, w, h) => { for (let i = 0; i < w; i += 16) { c.fillStyle = '#8d979c'; c.fillRect(i, 0, 16, h); c.fillStyle = '#747e84'; c.fillRect(i, 0, 6, h); } }); zinc.wrapS = THREE.RepeatWrapping; zinc.repeat.x = 5;
+    const roof = new THREE.Mesh(new THREE.PlaneGeometry(80, 44), new THREE.MeshStandardMaterial({ map: zinc, side: THREE.DoubleSide })); roof.rotation.x = Math.PI / 2; roof.position.set(0, 13.7, -27); g.add(roof);
+    const halo = tex(64, 64, (c, w) => { const q = c.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, '#ffffffff'); q.addColorStop(0.25, '#eaf4ffaa'); q.addColorStop(1, '#eaf4ff00'); c.fillStyle = q; c.fillRect(0, 0, w, w); }), lamps = [];
+    for (const x of [-27, -16.5, -5.5, 5.5, 16.5, 27]) for (const z of [-40, -28, -14]) { lamps.push([x, 11.6, z, 0.5, 0.4, 0.5]); const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, blending: THREE.AdditiveBlending, depthWrite: false })); q.position.set(x, 11.5, z + 0.3); q.scale.setScalar(3.4); g.add(q); } inst(g, SPH, glow(0xffffff), lamps);
+    // Bangku dan orang yang menunggu giliran
+    const sp = []; for (const s of [-1, 1]) for (const z of [-13, 11]) { box(g, dark, s * 33.5, 0.55, z, 0.7, 0.12, 7, true); box(g, dark, s * 33.9, 1, z, 0.1, 0.7, 7); }
+    for (let i = 0; i < 9; i++) for (const s of [-1, 1]) sp.push([s * (31.6 + rnd() * 4), 0, -16 + i * 3.4 + rnd() * 2, 0.98]);
+    for (let i = 0; i < 20; i++) sp.push([-27 + i * 2.8 + rnd() * 1.2, 0, -19.6 - rnd() * 1.2, 0.98]);
+    for (const [x, z] of [[-18, -32], [-10, -36], [-4, -30], [3, -38], [9, -33], [17, -37], [22, -31], [-25, -35]]) sp.push([x, 0, z, 1]);
+    crowd(g, sp, [0xe0262f, 0xf4f6f8, 0xffcf3a, 0x222a33, 0x3a8fd0, 0xf08a1c], [0x20252d, 0x2d4263, 0x5a5148]);
     return g;
   }
 
-  // ---- 3. Mini Soccer Pelita Kasih, sore hari ----
+  // ---- 3. Mini Soccer Pelita Kasih, malam hari ----
+  // Suasana mengikuti foto lapangan: tembok abu-abu keliling, jaring tinggi, lampu sorot, pohon pisang.
   // Kamera menghadap barat, kanan layar = utara. Letak tribun merah muda, lapangan rumput lama,
   // gedung putih, rumah tepi kanal, dan tanah kosong mengikuti citra satelit (skala 0,9).
   function mini() {
     const g = new THREE.Group();
-    ground(g, 0xa08a6c, 420);
+    ground(g, 0x6d6455, 420);
     court(g, (c, W, H, X, Z, u) => {
-      for (let i = 0; i < 24; i++) { c.fillStyle = i % 2 ? '#2b6a35' : '#245a31'; c.fillRect(i * W / 24, 0, W / 24 + 1, H); }
-      c.fillStyle = '#3f8f3f66'; c.fillRect(0, 0, W, 5.2 * u); c.fillRect(0, 0, 4 * u, H); c.fillRect(W - 5 * u, 0, 5 * u, H); c.fillRect(0, H - 3 * u, W, 3 * u);
+      for (let i = 0; i < 24; i++) { c.fillStyle = i % 2 ? '#358a40' : '#2c7838'; c.fillRect(i * W / 24, 0, W / 24 + 1, H); }
+      c.fillStyle = '#4aa84a55'; c.fillRect(0, 0, W, 5.2 * u); c.fillRect(0, 0, 4 * u, H); c.fillRect(W - 5 * u, 0, 5 * u, H); c.fillRect(0, H - 3 * u, W, 3 * u);
       for (let i = 0; i < 30000; i++) { c.fillStyle = rnd() < 0.5 ? '#06260f20' : '#c8f0a010'; c.fillRect(rnd() * W, rnd() * H, 2, 5); }
     }, '#eef3ea', 1);
     goals(g, 0xffffff); kerb(g, mat(0x8b8b84), 0.3); fence(g, 0x2e4a3a, 0.5, 7, 0.3);
@@ -258,8 +275,14 @@ window.BMWorld = function (THREE, canvas) {
     box(g, pw, -33.5, 1.7, 3.5, 6, 3.4, 20, true); box(g, pink, -33.5, 3.5, 3.5, 7, 0.3, 21, true);
     for (const [x, z, h] of [[-27, -23, 7], [-32, -21, 8], [-35, -25, 7.5], [-40, 4, 8], [-41, 11, 7], [13, -55, 9], [7, -57, 10], [0, -55, 8], [-20, -54, 8], [34, 8, 7], [15.5, -21.5, 4.6], [10, -25, 4.2]]) tree(g, x, z, h, 0x3a7a34);
     town(g, BMMap.mini);
-    sign(g, 'PELITA KASIH MINI SOCCER', 2.5, 1.35, -F.W - 0.22, 26, 1.7, '#f4f2ea', '#1d6b3a');
-    for (const s of [-1, 1]) for (const x of [-27.5, 27.5]) if (s < 0) { cyl(g, mat(0xb4bcbe), x, 5.5, -19.2, 0.13, 11, true); box(g, mat(0x3a4448), x, 11, -19.1, 2, 0.9, 0.25); inst(g, BOX, mat(0xf4f6f4, { emissive: 0x888877 }), [-0.5, 0.5].map(k => [x + k, 11, -18.95, 0.8, 0.65, 0.06])); }
+    // Tembok abu-abu bertulisan
+    const conc = tex(1024, 64, (c, w, h) => { c.fillStyle = '#8f979e'; c.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { c.fillStyle = rnd() < 0.5 ? '#6d757c22' : '#c4ccd222'; c.fillRect(rnd() * w, rnd() * h, 20 + rnd() * 60, 2 + rnd() * 8); } c.fillStyle = '#5f676d'; for (let i = 0; i < 16; i++) c.fillRect(i * 64, 0, 2, h); }), cm = new THREE.MeshStandardMaterial({ map: conc, roughness: 1 });
+    box(g, cm, 0, 1.25, -20.7, 66, 2.5, 0.25, true); for (const s of [-1, 1]) for (const q of [-1, 1]) box(g, cm, s * 32.9, 1.25, q * 12.2, 0.25, 2.5, 17, true);
+    sign(g, 'PELITA KASIH', -11, 1.3, -20.55, 18, 1.9, '#f0f2f2', '#1b2f6b'); sign(g, 'MINI SOCCER', 11, 1.3, -20.55, 16, 1.9, '#f2c81f', '#14203c');
+    for (let i = 0; i < 12; i++) palm(g, -24 + i * 1.5 + rnd(), -27.5 - rnd() * 3, 3 + rnd() * 1.6);
+    const halo = tex(128, 128, (c, w) => { const q = c.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, '#ffffffff'); q.addColorStop(0.18, '#e6e9ff99'); q.addColorStop(1, '#c9cfff00'); c.fillStyle = q; c.fillRect(0, 0, w, w); });
+    for (const x of [-28, -9.5, 9.5, 28]) { cyl(g, mat(0xb4bcbe), x, 6, -20.9, 0.13, 12, true); box(g, mat(0x3a4448), x, 12, -20.8, 2.4, 1, 0.25); inst(g, BOX, glow(0xffffff), [-0.6, 0.6].map(k => [x + k, 12, -20.62, 0.95, 0.75, 0.06])); const q = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, blending: THREE.AdditiveBlending, depthWrite: false })); q.position.set(x, 12, -20.2); q.scale.setScalar(10); g.add(q); }
+    const lw = []; for (const r of BMMap.mini) if (r[1] < -56 && rnd() < 0.6) lw.push([r[0], 2, r[1] + Math.max(r[2], r[3]) / 2 + 0.6, 1, 1.1, 0.1]); inst(g, BOX, glow(0xffd68a), lw);
     for (let i = 0; i < 26; i++) { const x = 1.5 + i * 0.95 + rnd() * 0.3; sp.push([x, 0, -19.5 - rnd() * 0.9, 0.95 + rnd() * 0.1]); } for (let i = 0; i < 12; i++) for (const s of [-1, 1]) if (s > 0 || i < 5) sp.push([s * (30.9 + rnd() * 1.5), 0, -14 + i * 2.1 + rnd(), 1]);
     crowd(g, sp, [0xe0262f, 0xf4f6f8, 0xffcf3a, 0x38465a, 0x2f9e78, 0x7a4fa0], [0x20252d, 0x2d4263, 0x5a5148]);
     return g;
@@ -267,8 +290,8 @@ window.BMWorld = function (THREE, canvas) {
 
   const VEN = [
     { make: school, bg: () => sky('#2f86d6', '#8cc8f0', '#e8f4f6'), fog: 0xd3e8f0, far: [70, 230], sun: [0xfff1d6, 3.2, 18, 34, 20], hemi: [0xbfe0ff, 0x9a8a6a, 1.5], exp: 0.95 },
-    { make: futsal, bg: () => new THREE.Color(0x1a222a), fog: 0x1a222a, far: [80, 200], sun: [0xffffff, 2.1, 6, 40, 10], hemi: [0xf4f8ff, 0x8090a0, 2.1], exp: 0.95 },
-{ make: mini, bg: () => sky('#4a86c0', '#a9c9dc', '#ffe3b8'), fog: 0xecd9bc, far: [75, 240], sun: [0xffe0b0, 3.3, 24, 26, 14], hemi: [0xc8ddf0, 0x8a7a58, 1.4], exp: 0.95 }
+{ make: futsal, bg: () => new THREE.Color(0x23292c), fog: 0x23292c, far: [80, 200], sun: [0xf6fbff, 2.3, 6, 40, 10], hemi: [0xeaf3ff, 0x8a8a68, 1.7], exp: 0.92 },
+{ make: mini, bg: () => sky('#0a0d22', '#161a3a', '#2b2c50'), fog: 0x1c1e3c, far: [48, 190], sun: [0xf2f4ff, 3.4, -8, 36, 16], hemi: [0x8f9ad0, 0x3a4a38, 1.15], exp: 1 }
   ];
   const built = []; let venue = -1;
   function setVenue(i) {
