@@ -1,0 +1,9 @@
+{
+  // Cloudflare Workers: halaman dari public/, sambungan online dari worker.js
+  "name": "bola-makassar",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-01",
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "LAPANGAN", "class_name": "Lapangan" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lapangan"] }]
+}

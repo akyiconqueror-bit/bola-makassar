@@ -10,9 +10,9 @@ Jalankan (Node 18+):
 
 ## Pasang online
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/akyiconqueror-bit/bola-makassar)
+**Cloudflare Workers (gratis).** Di dashboard Cloudflare buka Workers & Pages, buat aplikasi baru dari repo GitHub ini, biarkan pengaturannya, lalu Deploy. Pengaturannya ada di `wrangler.jsonc`, servernya `worker.js`. Dari komputer sendiri: `npx wrangler deploy`.
 
-Masuk dengan akun GitHub, lalu tekan Deploy (pengaturannya ada di `render.yaml`). Di paket gratis, server tidur setelah 15 menit tanpa pengunjung dan butuh sekitar satu menit untuk bangun.
+**Render.** [Deploy ke Render](https://render.com/deploy?repo=https://github.com/akyiconqueror-bit/bola-makassar) memakai `render.yaml` dan `server.js`. Render bisa meminta verifikasi kartu.
 
 Bisa juga di hosting Node lain yang mendukung WebSocket, satu instance saja karena daftar room disimpan di memori.
 
@@ -23,7 +23,7 @@ Bisa juga di hosting Node lain yang mendukung WebSocket, satu instance saja kare
 - `public/gfx.js` tekstur foto, cahaya HDR, partikel, olah akhir; `public/tex/` dan `public/env.js` dibuat `tools/build-assets.py` dari Poly Haven (CC0): kloofendal_48d_partly_cloudy_puresky, qwantani_night_puresky, small_hangar_01, dan sembilan tekstur yang tercantum di skrip
 - `public/life.js` guru, murid, dan suasana SD
 - `public/game.js` menu, kontrol, suara, sinkronisasi
-- `server.js` server web dan perantara room
+- `server.js` server web dan perantara room (Node); `worker.js` versi Cloudflare dengan protokol yang sama
 
 Simulasi berjalan di browser salah satu pemain (host) dan berpindah otomatis kalau host keluar. Cocok untuk main bersama teman; untuk kompetisi, pindahkan simulasi ke server supaya host tidak bisa curang.
 

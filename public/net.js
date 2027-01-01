@@ -87,7 +87,7 @@
           } else if (cur && m.t === 'left') cur.map.delete(m.id);
         };
       }
-      connect();
+      connect(); setInterval(() => send({ t: 'k' }), 20000); // tanda masih tersambung
     });
   }
 
