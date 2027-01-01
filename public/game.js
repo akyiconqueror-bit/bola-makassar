@@ -81,7 +81,7 @@
   addEventListener('blur', () => { keys.clear(); runHold = false; charge = -1; });
   addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); });
   $('gl').addEventListener('pointerdown', e => {
-    if ($('hud').hidden || e.pointerType === 'mouse') return; document.body.classList.add('touch');
+    if ($('hud').hidden) return; if (e.pointerType !== 'mouse') document.body.classList.add('touch');
     if (stick.id !== null || e.clientX > innerWidth * 0.55) return;
     stick.id = e.pointerId; stick.cx = e.clientX; stick.cy = e.clientY; $('gl').setPointerCapture(e.pointerId);
     Object.assign($('stick').style, { left: e.clientX - 60 + 'px', top: e.clientY - 60 + 'px', bottom: 'auto' });
@@ -218,11 +218,12 @@
   $('nm').oninput = () => { cfg.name = clean($('nm').value); store.set('name', cfg.name); };
   const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTUVWXYZ23456789'[Math.random() * 31 | 0]).join('');
 
-  let netState = 'wait';
+  let netState = 'wait', roomsKey = '';
   function refresh() {
     const ok = net && net.ready(); if (net && net.dead()) netState = 'off'; else if (ok) netState = 'on'; else if (net) netState = 'wait';
     for (const id of ['bOnline', 'bMake']) $(id).disabled = !ok; $('fJoin').querySelector('button').disabled = !ok;
-    $('rooms').replaceChildren(...(ok ? net.rooms() : []).filter(r => r.n < 16).slice(0, 6).map(r => { const b = el('button', `Room ${r.code} · ${r.n} orang`); b.type = 'button'; b.onclick = () => enter(r.code); return b; }));
+    const open = (ok ? net.rooms() : []).filter(r => r.n < 16).sort((a, b) => a.code < b.code ? -1 : 1).slice(0, 6), key = JSON.stringify(open);
+    if (key !== roomsKey) { roomsKey = key; $('rooms').replaceChildren(...open.map(r => { const b = el('button', `Room ${r.code} · ${r.n} orang`); b.type = 'button'; b.onclick = () => enter(r.code); return b; })); }
     if (!S && !busy) say(netState === 'on' ? '' : netState === 'wait' ? 'Menyambungkan ke online… Lawan bot sudah bisa dimainkan.' : 'Mode online tidak tersedia di tampilan ini. Lawan bot tetap bisa dimainkan.');
   }
   let busy = false;
