@@ -6,11 +6,22 @@
   const VEN = [['SDN Monginsidi', 'Halaman beton sekolah, bola lebih memantul', '#cdbf9f'], ['Futsal Holic Pelita', 'Indoor, rumput sintetis, bola cepat', '#7fb536'], ['Mini Soccer Pelita Kasih', 'Monginsidi Baru, malam hari', '#2c7838']];
   const EMO = ['Ewako!', 'Oper!', 'Mantap!', 'Jaga belakang!'];
   const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('bm.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bm.' + k, JSON.stringify(v)); } catch {} } };
-  const cfg = { venue: clamp(store.get('venue', 0) | 0, 0, 2), len: store.get('len', 180), name: store.get('name', ''), ch: clamp(store.get('ch', 0) | 0, 0, BM.LOOKS - 1) };
+  const cfg = { venue: clamp(store.get('venue', 0) | 0, 0, 2), len: store.get('len', 180), name: store.get('name', ''), ch: clamp(store.get('ch', 0) | 0, 0, BM.LOOKS - 1), gfx: store.get('gfx', 1) ? 1 : 0 };
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
   const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 12);
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 
+  // ---- tata layar: pertandingan di HP selalu mendatar, meskipun HP dipegang tegak ----
+  let rot = false;
+  const at = e => rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]; // titik sentuh dalam koordinat permainan
+  function layout() {
+    const b = document.body, iw = innerWidth, ih = innerHeight; rot = !$('hud').hidden && ih > iw && b.classList.contains('touch'); const W = rot ? ih : iw, H = rot ? iw : ih;
+    b.classList.toggle('rot', rot); b.style.width = rot ? W + 'px' : ''; b.style.height = rot ? H + 'px' : ''; b.classList.toggle('narrow', W <= 600); b.classList.toggle('short', H <= 480); if (world) world.resize(W, H);
+  }
+  function landscape() { // layar penuh + kunci mendatar bila browser mengizinkan (Android); selain itu tampilan diputar sendiri
+    if (!document.body.classList.contains('touch')) return; const d = document.documentElement; if (!d.requestFullscreen) return;
+    d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {});
+  }
   // ---- pilihan karakter ----
   function setChar(i) { cfg.ch = i; store.set('ch', i); world.pick(i); if (S) S.set({ ch: i }); document.querySelectorAll('.chars').forEach(b => { b.querySelectorAll('button').forEach((e, k) => e.setAttribute('aria-pressed', k === i)); b.nextElementSibling.textContent = world.chars[i].n + ' · ' + world.chars[i].d; }); }
   function buildChars() {
@@ -24,7 +35,8 @@
   try {
     const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');
     await Promise.race([document.fonts.load('400 40px Bungee').catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
-    world = BMWorld(THREE, $('gl')); world.setVenue(cfg.venue); buildChars();
+    world = BMWorld(THREE, $('gl')); world.quality(cfg.gfx); world.setVenue(cfg.venue); buildChars(); layout(); addEventListener('resize', layout);
+    for (const id of ['bOnline', 'bMake', 'bBot', 'bStart']) $(id).addEventListener('click', landscape);
   } catch (e) { console.error(e); $('stat').textContent = 'Grafis 3D tidak bisa dibuka. Cek koneksi atau coba browser lain.'; return; }
   $('stat').textContent = '';
 
@@ -87,13 +99,13 @@
   addEventListener('blur', () => { keys.clear(); runHold = false; charge = -1; });
   addEventListener('contextmenu', e => { if (!typing(e)) e.preventDefault(); });
   $('gl').addEventListener('pointerdown', e => {
-    if ($('hud').hidden) return; if (e.pointerType !== 'mouse') document.body.classList.add('touch');
-    if (stick.id !== null || e.clientX > innerWidth * 0.55) return;
-    stick.id = e.pointerId; stick.cx = e.clientX; stick.cy = e.clientY; $('gl').setPointerCapture(e.pointerId);
-    Object.assign($('stick').style, { left: e.clientX - 60 + 'px', top: e.clientY - 60 + 'px', bottom: 'auto' });
+    if ($('hud').hidden) return; if (e.pointerType !== 'mouse' && !document.body.classList.contains('touch')) { document.body.classList.add('touch'); layout(); }
+    const [X, Y] = at(e); if (stick.id !== null || X > (rot ? innerHeight : innerWidth) * 0.55) return;
+    stick.id = e.pointerId; stick.cx = X; stick.cy = Y; $('gl').setPointerCapture(e.pointerId);
+    Object.assign($('stick').style, { left: X - 60 + 'px', top: Y - 60 + 'px', bottom: 'auto' });
   });
   $('gl').addEventListener('pointermove', e => {
-    if (e.pointerId !== stick.id) return; let x = (e.clientX - stick.cx) / 48, z = (e.clientY - stick.cy) / 48; const m = Math.hypot(x, z); if (m > 1) { x /= m; z /= m; }
+    if (e.pointerId !== stick.id) return; const [X, Y] = at(e); let x = (X - stick.cx) / 48, z = (Y - stick.cy) / 48; const m = Math.hypot(x, z); if (m > 1) { x /= m; z /= m; }
     stick.x = m < 0.15 ? 0 : x; stick.z = m < 0.15 ? 0 : z; $('stick').firstElementChild.style.transform = `translate(${x * 42}px,${z * 42}px)`;
   });
   const stickUp = e => { if (e.pointerId !== stick.id) return; stick.id = null; stick.x = stick.z = 0; $('stick').removeAttribute('style'); $('stick').firstElementChild.style.transform = ''; };
@@ -209,7 +221,7 @@
   }
 
   // ---- layar ----
-  const show = id => { for (const k of ['menu', 'lobby', 'hud']) $(k).hidden = k !== id; };
+  const show = id => { for (const k of ['menu', 'lobby', 'hud']) $(k).hidden = k !== id; layout(); };
   const say = t => { $('stat').textContent = t; };
   document.querySelectorAll('[data-seg]').forEach(box => {
     const ven = box.dataset.seg === 'venue';
@@ -221,6 +233,7 @@
     });
   });
   function segs() { const ven = S && S.view ? S.view.v : cfg.venue; document.querySelectorAll('[data-seg] button').forEach(b => { const on = +b.dataset.v === (b.parentElement.dataset.seg === 'venue' ? ven : cfg.len); if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', on); }); }
+  for (const [v, t] of [[1, 'Tinggi'], [0, 'Ringan']]) { const b = el('button', t); b.type = 'button'; b.setAttribute('aria-pressed', v === cfg.gfx); b.onclick = () => { cfg.gfx = v; store.set('gfx', v); world.quality(v); [...$('gfx').children].forEach(e => e.setAttribute('aria-pressed', e === b)); }; $('gfx').append(b); }
   segs(); cfg.name = clean($('nm').value) || cfg.name; store.set('name', cfg.name); $('nm').value = cfg.name;
   $('nm').oninput = () => { cfg.name = clean($('nm').value); store.set('name', cfg.name); };
   const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPRSTUVWXYZ23456789'[Math.random() * 31 | 0]).join('');
@@ -239,7 +252,7 @@
     try { const r = await net.join(code); S = new Session(r, code); busy = false; say(''); }
     catch (e) { busy = false; say(e.message === 'full' ? 'Room penuh. Coba room lain.' : 'Belum bisa masuk ke room. Coba lagi.'); }
   }
-  function quit(msg) { if (!S) return; S.room.leave(); if (net) net.advertise(null); S = null; world.setVenue(cfg.venue); snd.ambient(false); show('menu'); segs(); refresh(); if (msg) say(msg); }
+  function quit(msg) { if (!S) return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); S.room.leave(); if (net) net.advertise(null); S = null; world.setVenue(cfg.venue); snd.ambient(false); show('menu'); segs(); refresh(); if (msg) say(msg); }
   $('bOnline').onclick = () => { const r = net.rooms().filter(r => r.n < 8).sort((a, b) => b.n - a.n)[0]; enter(r ? r.code : newCode()); };
   $('bMake').onclick = () => enter(newCode());
   $('fJoin').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (/^[A-Z0-9]{4}$/.test(c)) enter(c); else say('Kode room terdiri dari 4 huruf atau angka.'); };

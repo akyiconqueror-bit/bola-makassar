@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <title>Bola Makassar</title>
-<meta name="claude:search" content="Bola Makassar: game sepak bola 3D 4 lawan 4 online (3D online soccer / futsal game). Pemain memilih satu dari sepuluh karakter dan satu dari tiga lapangan, SDN Monginsidi, Futsal Holic Pelita, atau Mini Soccer Pelita Kasih, lalu bermain bersama teman lewat kode room atau melawan bot. Kontrol keyboard dan layar sentuh.">
+<meta name="claude:search" content="Bola Makassar: game sepak bola 3D 4 lawan 4 online (3D online soccer / futsal game). Pemain memilih satu dari sepuluh karakter dan satu dari tiga lapangan, SDN Monginsidi, Futsal Holic Pelita, atau Mini Soccer Pelita Kasih, lalu bermain bersama teman lewat kode room atau melawan bot. Kontrol keyboard dan layar sentuh, pertandingan tampil mendatar (landscape) di HP.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Bungee&display=swap">
 <link rel="stylesheet" href="style.css"></head><body>
@@ -24,17 +24,19 @@
 <main id="menu" class="panel">
   <h1>Bola Makassar</h1>
   <p class="sub">4 lawan 4, online. Posisi kosong diisi bot.</p>
+  <p class="sub" id="land">Pertandingan tampil mendatar, jadi miringkan HP-mu.</p>
   <label for="nm">Nama pemain</label>
   <input id="nm" maxlength="12" autocomplete="nickname" placeholder="Namamu">
   <h2>Pilih pemain</h2><div class="chars"></div><p class="sub"></p>
   <h2>Pilih lapangan</h2><div class="seg venues" data-seg="venue"></div>
   <h2>Lama main</h2><div class="seg" data-seg="len"></div>
+  <h2>Grafis</h2><div class="seg" id="gfx"></div>
   <button id="bOnline" class="go" type="button">Main online</button>
   <div class="row"><button id="bMake" type="button">Buat room</button><button id="bBot" type="button">Lawan bot</button></div>
   <form id="fJoin" class="row"><input id="code" maxlength="4" placeholder="Kode room" aria-label="Kode room" autocapitalize="characters" autocomplete="off"><button type="submit">Gabung</button></form>
   <div id="rooms"></div>
   <p id="stat" role="status"></p>
-  <p class="credit">Denah sekitar lapangan dari data peta © kontributor <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+  <p class="credit">Denah sekitar lapangan dari data peta © kontributor <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Tekstur dan langit dari Poly Haven.</p>
 </main>
 
 <section id="lobby" class="panel" hidden>
@@ -49,5 +51,5 @@
   <button id="bStart" class="go" type="button">Mulai</button>
   <button id="bLeave" type="button">Kembali ke menu</button>
 </section>
-<script src="sim.js"></script><script src="net.js"></script><script src="map.js"></script><script src="people.js"></script><script src="human.js"></script><script src="world.js"></script><script src="game.js"></script>
+<script src="sim.js"></script><script src="net.js"></script><script src="map.js"></script><script src="people.js"></script><script src="human.js"></script><script src="env.js"></script><script src="gfx.js"></script><script src="world.js"></script><script src="game.js"></script>
 </body></html>
