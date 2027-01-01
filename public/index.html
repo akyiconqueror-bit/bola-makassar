@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<title>Bola Makassar</title>
+<meta name="claude:search" content="Bola Makassar: game sepak bola 3D 4 lawan 4 online (3D online soccer / futsal game). Pemain memilih satu dari tiga lapangan, SDN Monginsidi, Futsal Holic Pelita, atau Mini Soccer Pelita Kasih, lalu bermain bersama teman lewat kode room atau melawan bot. Kontrol keyboard dan layar sentuh.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Bungee&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="gl" aria-label="Lapangan 3D"></canvas>
+<div id="tags" aria-hidden="true"></div>
+
+<div id="hud" hidden>
+  <div id="board"><b id="n0">Ayam Jantan</b><span id="s0">0</span><time id="clk">3:00</time><span id="s1">0</span><b id="n1">Pinisi</b></div>
+  <div id="corner"><button id="bMute" type="button">Suara</button><button id="bQuit" type="button">Keluar</button></div>
+  <div id="big" role="status"></div>
+  <canvas id="radar" width="224" height="144" aria-hidden="true"></canvas>
+  <div id="me"><span id="meN"></span><i><u id="sta"></u></i></div>
+  <div id="pow" hidden><u id="powv"></u></div>
+  <div id="emo"></div>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <div id="touch"><button id="tRun" type="button">Lari</button><button id="tPass" type="button">Oper</button><button id="tShoot" type="button">Tembak</button></div>
+  <p id="keys">WASD gerak · Shift lari · J tembak/tekel · K oper/ganti · 1–4 teriak</p>
+</div>
+
+<main id="menu" class="panel">
+  <h1>Bola Makassar</h1>
+  <p class="sub">4 lawan 4, online. Posisi kosong diisi bot.</p>
+  <label for="nm">Nama pemain</label>
+  <input id="nm" maxlength="12" autocomplete="nickname" placeholder="Namamu">
+  <h2>Pilih lapangan</h2><div class="seg venues" data-seg="venue"></div>
+  <h2>Lama main</h2><div class="seg" data-seg="len"></div>
+  <button id="bOnline" class="go" type="button">Main online</button>
+  <div class="row"><button id="bMake" type="button">Buat room</button><button id="bBot" type="button">Lawan bot</button></div>
+  <form id="fJoin" class="row"><input id="code" maxlength="4" placeholder="Kode room" aria-label="Kode room" autocapitalize="characters" autocomplete="off"><button type="submit">Gabung</button></form>
+  <div id="rooms"></div>
+  <p id="stat" role="status"></p>
+  <p class="credit">Denah sekitar lapangan dari data peta © kontributor <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>.</p>
+</main>
+
+<section id="lobby" class="panel" hidden>
+  <div id="head"><h2 id="lt">Room</h2><output id="lc"></output></div>
+  <p id="lh" class="sub"></p>
+  <div class="row" id="inv"><button id="bCopy" type="button">Salin kode</button><claude-share><button type="button">Undang teman</button></claude-share></div>
+  <div id="teams"></div>
+  <div id="stats" hidden></div>
+  <h2>Lapangan</h2><div class="seg venues" data-seg="venue"></div>
+  <h2>Lama main</h2><div class="seg" data-seg="len"></div>
+  <button id="bStart" class="go" type="button">Mulai</button>
+  <button id="bLeave" type="button">Kembali ke menu</button>
+</section>
+<script src="sim.js"></script><script src="net.js"></script><script src="map.js"></script><script src="world.js"></script><script src="game.js"></script>
+</body></html>
