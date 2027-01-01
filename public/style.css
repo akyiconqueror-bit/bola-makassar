@@ -44,3 +44,4 @@ h1{font:400 44px/1 Bungee,Impact,sans-serif;margin:4px 0 0}h2{font-size:16px;fon
 #emo{display:grid;grid-template-columns:auto auto}.credit{font-size:14px;font-weight:500;color:var(--soft)}.credit a{color:inherit}
 body:not(.touch) :is(#touch button,#stick)::after{content:attr(data-k);position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:13px;font-weight:600;opacity:.85;text-shadow:0 1px 3px #000}
 @media(max-width:600px){#keys{display:none}}
+.chars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.chars button{padding:0 0 4px;overflow:hidden;font-size:14px;line-height:1.15;border:2px solid transparent}.chars canvas{display:block;width:100%;aspect-ratio:1;margin-bottom:4px}.chars span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chars button[aria-pressed=true]{background:#fff;color:#0b2f3a;border-color:#ffe27a}

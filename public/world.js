@@ -1,6 +1,6 @@
 // Dunia 3D: tiga lapangan, pemain, bola, kamera. Semua bentuk dibuat dari kode, tanpa aset luar.
 window.BMWorld = function (THREE, canvas) {
-  const { F, ACT } = BM;
+  const { F, ACT } = BM, H3 = BMHuman(THREE);
   const R = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
   R.toneMapping = THREE.ACESFilmicToneMapping;
@@ -101,19 +101,8 @@ window.BMWorld = function (THREE, canvas) {
     box(g, m, 0, h / 2, -W, L * 2 + 0.3, h, 0.25, true); box(g, m, 0, 0.1, W, L * 2 + 0.3, 0.2, 0.25, true);
     for (const s of [-1, 1]) for (const z of [-1, 1]) box(g, m, s * L, h / 2, z * (F.W + F.GW) / 2 + z * 0.15, 0.25, h, F.W - F.GW, true);
   }
-  const SKIN = [0x8d5a3a, 0x7a4a2e, 0xa56b45, 0x9a6240];
   const bobs = [];
-  function crowd(g, spots, shirts, pants) { // tiga kelompok yang melompat bergantian
-    for (let k = 0; k < 3; k++) {
-      const s = spots.filter((_, i) => i % 3 === k), grp = new THREE.Group(); grp.userData.k = k; bobs.push(grp); g.add(grp);
-      const pick = a => a[rnd() * a.length | 0], W = mat(0xffffff);
-      const hs = s.map(a => (a[3] || 1) * 1.18);
-      inst(grp, BOX, W, s.map((a, i) => [a[0], a[1] + 1.02 * hs[i], a[2], 0.46 * hs[i], 0.56 * hs[i], 0.28 * hs[i], pick(shirts)]), true);
-      inst(grp, BOX, W, s.map((a, i) => [a[0], a[1] + 0.38 * hs[i], a[2], 0.38 * hs[i], 0.76 * hs[i], 0.24 * hs[i], pick(pants)]));
-      inst(grp, SPH, W, s.map((a, i) => [a[0], a[1] + 1.5 * hs[i], a[2], 0.17 * hs[i], 0.2 * hs[i], 0.18 * hs[i], pick(SKIN)]), true);
-      inst(grp, SPH, W, s.map((a, i) => [a[0], a[1] + 1.57 * hs[i], a[2] - 0.03, 0.185 * hs[i], 0.17 * hs[i], 0.185 * hs[i], 0x1a1210]));
-    }
-  }
+  const crowd = (g, spots, shirts, pants, school) => { bobs.push(...H3.crowd(g, spots, shirts, pants, rnd, school)); };
   function tree(g, x, z, h, leaf) {
     cyl(g, mat(0x6b4a30), x, h * 0.3, z, 0.28, h * 0.6, true);
     const L = []; for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? h * 0.24 : 0; L.push([x + Math.cos(a) * r, h * (0.68 + (i % 3) * 0.1), z + Math.sin(a) * r, h * 0.23, h * 0.18, h * 0.23, new THREE.Color(leaf).offsetHSL(0, 0, (rnd() - 0.5) * 0.08)]); }
@@ -200,7 +189,7 @@ window.BMWorld = function (THREE, canvas) {
     const sp = []; for (let i = 0; i < 48; i++) { const x = -27 + i * 1.15 + rnd() * 0.5; if (Math.abs(x - 11.5) > 1.5) sp.push([x, 0, -19.3 - rnd() * 0.7, 0.8 + rnd() * 0.12]); }
     for (let i = 0; i < 24; i++) sp.push([-22 + i * 2.3 + rnd(), 0.2, -25.2 - rnd(), 0.85]);
     for (let i = 0; i < 14; i++) for (const s of [-1, 1]) sp.push([s * (31.6 + rnd() * 1.6), 0, -14 + i * 1.9 + rnd(), 0.84]);
-    crowd(g, sp, [0xffffff, 0xf7f7f7], [0xb3262b]);
+    crowd(g, sp, [0xffffff, 0xf7f7f7], [0xb3262b], true);
     return g;
   }
 
@@ -304,29 +293,18 @@ window.BMWorld = function (THREE, canvas) {
   }
 
   // ---- pemain ----
-  const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10);
-  const Gm = { torso: cap(0.24, 0.34), hips: cap(0.2, 0.1), head: new THREE.SphereGeometry(0.17, 16, 14), hair: new THREE.SphereGeometry(0.185, 16, 10, 0, 7, 0, 1.75), up: cap(0.095, 0.26), lo: cap(0.075, 0.28), arm: cap(0.065, 0.22), foot: new THREE.BoxGeometry(0.13, 0.1, 0.3), ring: new THREE.RingGeometry(0.55, 0.7, 32), arrow: new THREE.ConeGeometry(0.2, 0.34, 4), num: new THREE.PlaneGeometry(0.34, 0.34) };
-  const KIT = [{ s: 0xe0262f, p: 0xffffff, k: 0xe0262f, n: '#fff' }, { s: 0xf6f8fa, p: 0x12405e, k: 0xf6f8fa, n: '#12405e' }, { s: 0xffc928, p: 0x20252d, k: 0xffc928, n: '#20252d' }, { s: 0x35c26b, p: 0x20252d, k: 0x35c26b, n: '#0c2a18' }];
+  const Gm = { ring: new THREE.RingGeometry(0.55, 0.7, 32), arrow: new THREE.ConeGeometry(0.2, 0.34, 4) };
   const NUMS = [10, 7, 11, 1, 9, 8, 17, 1];
   function player(i) {
-    const t = i < 4 ? 0 : 1, K = KIT[i % 4 === 3 ? 2 + t : t], skin = mat(SKIN[i % 4], { roughness: 0.6 }), shirt = mat(K.s, { roughness: 0.7 }), pants = mat(K.p), sock = mat(K.k), boot = mat([0x111111, 0xffe14a, 0xff5a1f, 0x18b0d8][i % 4]), hair = mat(0x17100d);
-    const root = new THREE.Group(), body = new THREE.Group(); root.add(body); body.scale.setScalar(1.18);
-    const add = (p, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
-    const joint = (p, x, y, z) => { const j = new THREE.Group(); j.position.set(x, y, z); p.add(j); return j; };
-    const up = joint(body, 0, 0.92, 0);
-    const to = add(up, Gm.torso, shirt, 0, 0.3, 0); to.scale.z = 0.72; const hp = add(up, Gm.hips, pants, 0, -0.02, 0); hp.scale.z = 0.8;
-    const hd = add(up, Gm.head, skin, 0, 0.82, 0.01); hd.scale.y = 1.12; const hr = add(up, Gm.hair, hair, 0, 0.86, -0.02); hr.rotation.x = -0.35;
-    if (i % 3 === 1) hr.scale.set(1.08, 1.25, 1.08);
-    const nt = new THREE.MeshStandardMaterial({ transparent: true, map: tex(64, 64, c => { c.fillStyle = K.n; c.font = '700 54px Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(NUMS[i], 32, 35); }) });
-    const n1 = new THREE.Mesh(Gm.num, nt); n1.position.set(0, 0.36, -0.185); n1.rotation.y = Math.PI; const n2 = new THREE.Mesh(Gm.num, nt); n2.position.set(0, 0.36, 0.185); n2.scale.setScalar(0.7); up.add(n1, n2);
-    const arms = [-1, 1].map(s => { const a = joint(up, s * 0.3, 0.52, 0); add(a, Gm.arm, shirt, 0, -0.12, 0).scale.set(1.25, 0.8, 1.25); const e = joint(a, 0, -0.28, 0); add(e, Gm.arm, skin, 0, -0.14, 0); return [a, e]; });
-    const legs = [-1, 1].map(s => { const a = joint(body, s * 0.13, 0.86, 0); add(a, Gm.up, pants, 0, -0.16, 0).scale.set(1.25, 0.85, 1.25); const k = joint(a, 0, -0.4, 0); add(k, Gm.lo, sock, 0, -0.2, 0); add(k, Gm.foot, boot, 0, -0.41, 0.06); return [a, k]; });
-    const ring = new THREE.Mesh(Gm.ring, new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.95, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; root.add(ring);
-    const arrow = new THREE.Mesh(Gm.arrow, glow(0xffe27a)); arrow.rotation.x = Math.PI; arrow.position.y = 2.75; root.add(arrow);
-    scene.add(root);
-    return { root, body, up, arms, legs, ring, arrow, ph: 0, lean: 0 };
+    const o = new H3.Player();
+    o.ring = new THREE.Mesh(Gm.ring, new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.95, depthWrite: false })); o.ring.rotation.x = -Math.PI / 2; o.ring.position.y = 0.03;
+    o.arrow = new THREE.Mesh(Gm.arrow, glow(0xffe27a)); o.arrow.rotation.x = Math.PI; o.arrow.position.y = 2.75; o.ring.visible = o.arrow.visible = false; o.root.add(o.ring, o.arrow);
+    o.dress = ch => o.look(ch, i % 4 === 3 ? 2 + (i >> 2) : i >> 2, NUMS[i]); scene.add(o.root); return o;
   }
   const PL = Array.from({ length: 8 }, (_, i) => player(i));
+  // Karakter pilihan tampil di depan pada menu
+  const SHOW = new H3.Player(); SHOW.root.visible = false; scene.add(SHOW.root); let showCh = 0, showT = 0;
+  const STILL = { x: 0, z: 0, vx: 0, vz: 0, dir: 0, act: 0, actT: 0 };
   const ballTex = tex(256, 128, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a1f26'; for (let r = 0; r < 4; r++) for (let i = 0; i < 6; i++) { const x = (i + (r % 2) / 2) * w / 6 + 12, y = 16 + r * 32; c.beginPath(); for (let k = 0; k < 5; k++) c.lineTo(x + Math.cos(k * 1.257 - 1.57) * 11, y + Math.sin(k * 1.257 - 1.57) * 9); c.fill(); } });
   const ball = new THREE.Mesh(new THREE.SphereGeometry(F.R * 1.15, 24, 18), new THREE.MeshStandardMaterial({ map: ballTex, roughness: 0.4 })); ball.castShadow = true; scene.add(ball);
   const trail = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false }), 12); trail.frustumCulled = false; scene.add(trail); const hist = [];
@@ -334,35 +312,43 @@ window.BMWorld = function (THREE, canvas) {
   const CN = 220, conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.22, 0.32), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CN), cp = []; conf.visible = false; conf.frustumCulled = false; scene.add(conf);
   function confetti(team, x) { const c = new THREE.Color(), cs = team ? [0xf6f8fa, 0x18b0d8, 0x12405e] : [0xe0262f, 0xffe27a, 0xffffff]; for (let i = 0; i < CN; i++) { cp[i] = { x: x * 0.8 + (Math.random() - 0.5) * 16, y: 7 + Math.random() * 8, z: (Math.random() - 0.5) * 16, a: Math.random() * 6, s: 1.5 + Math.random() * 2 }; conf.setColorAt(i, c.set(cs[i % 3])); } conf.instanceColor.needsUpdate = true; conf.userData.t = 5; conf.visible = true; }
 
-  const D = new THREE.Object3D(), ax = new THREE.Vector3(), look = new THREE.Vector3(0, 0, 0), q = new THREE.Quaternion(), pos = new THREE.Vector3(0, 14, 34), v3 = new THREE.Vector3();
+  const D = new THREE.Object3D(), ax = new THREE.Vector3(), look = new THREE.Vector3(0, 0, 0), q = new THREE.Quaternion(), pos = new THREE.Vector3(0, 2.15, 25.2), v3 = new THREE.Vector3();
   let cheer = 0, W = 0, H = 0, ratio = Math.min(2, devicePixelRatio || 1);
   function resize() { W = innerWidth; H = innerHeight; R.setPixelRatio(ratio); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
 
-  function pose(o, p, dt, t, party) {
-    const sp = Math.hypot(p.vx, p.vz); o.root.position.set(p.x, 0, p.z); o.root.rotation.y = p.dir;
-    o.ph += sp * dt * 1.75; const run = Math.min(1, sp / 6), s = Math.sin(o.ph), a = run * 0.95, B = o.body, [[aL, eL], [aR, eR]] = o.arms, [[lL, kL], [lR, kR]] = o.legs;
-    B.position.set(0, Math.abs(Math.cos(o.ph)) * 0.07 * run, 0); B.rotation.set(0, 0, 0); o.up.rotation.set(run * 0.2, s * 0.14 * run, 0);
-    lL.rotation.set(s * a, 0, 0); lR.rotation.set(-s * a, 0, 0);
-    kL.rotation.x = Math.max(0, -Math.cos(o.ph)) * 1.35 * run + 0.06; kR.rotation.x = Math.max(0, Math.cos(o.ph)) * 1.35 * run + 0.06;
-    aL.rotation.set(-s * a * 0.9, 0, -0.16); aR.rotation.set(s * a * 0.9, 0, 0.16); eL.rotation.x = eR.rotation.x = -0.35 - run * 0.9;
-    if (!run) o.up.position.y = 0.92 + Math.sin(t * 2.4 + o.root.id) * 0.008;
-    if (p.act === ACT.KICK) { const k = 1 - p.actT / 0.3, w = k < 0.35 ? k / 0.35 * 0.9 : 0.9 - (k - 0.35) / 0.65 * 2.4; lR.rotation.x = w; kR.rotation.x = k < 0.35 ? 1.2 : 0.1; aL.rotation.x = -w; o.up.rotation.x = -0.1; }
-    else if (p.act === ACT.SLIDE) { const k = Math.min(1, (0.95 - p.actT) / 0.14, p.actT / 0.2); B.rotation.x = -1.15 * k; B.position.y = 0.05 - 0.35 * k * 0; B.position.z = -0.5 * k; lR.rotation.x = -0.35 * k; kR.rotation.x = 0; lL.rotation.x = -0.1; kL.rotation.x = 1.2 * k; aL.rotation.set(0.9 * k, 0, -0.9 * k); aR.rotation.set(0.9 * k, 0, 0.9 * k); }
-    else if (p.act === ACT.DIVE) { const k = Math.min(1, (0.9 - p.actT) / 0.18, p.actT / 0.25), sd = Math.sign((p.dz || 1) * Math.sin(p.dir)) || 1; B.rotation.z = sd * 1.35 * k; B.position.y = Math.sin(Math.min(1, (0.9 - p.actT) / 0.5) * Math.PI) * 0.6 + 0.18 * k; aL.rotation.set(0, 0, -2.9 * k); aR.rotation.set(0, 0, 2.9 * k); eL.rotation.x = eR.rotation.x = 0; }
-    else if (p.act === ACT.STUN) { B.rotation.x = 0.5 * Math.min(1, p.actT / 0.3); aL.rotation.x = aR.rotation.x = -1; }
-    else if (p.act === ACT.HOLD) { aL.rotation.set(-1.2, 0, 0.35); aR.rotation.set(-1.2, 0, -0.35); eL.rotation.x = eR.rotation.x = -0.4; }
-    else if (party) { B.position.y = Math.abs(Math.sin(t * 7 + o.root.id)) * 0.4; aL.rotation.set(0, 0, -2.6 - Math.sin(t * 9) * 0.3); aR.rotation.set(0, 0, 2.6 + Math.sin(t * 9) * 0.3); eL.rotation.x = eR.rotation.x = -0.2; }
+  function pose(o, p, dt, t, party, bx, bz) {
+    const sp = Math.hypot(p.vx, p.vz), id = o.root.id; o.root.position.set(p.x, 0, p.z); o.root.rotation.y = p.dir;
+    o.ph += sp * dt * 1.55; const run = Math.min(1, sp / 6), s = Math.sin(o.ph), co = Math.cos(o.ph), a = 0.9 * run, B = o.body, [[aL, eL], [aR, eR]] = o.arms, [[lL, kL, nL], [lR, kR, nR]] = o.legs, br = Math.sin(t * 2.2 + id);
+    B.position.set(0, Math.abs(co) * 0.06 * run - 0.03 * run, 0); B.rotation.set(0, -s * 0.12 * run, 0); o.up.position.y = 0.98; o.up.rotation.set(0.06 + run * 0.2 + br * 0.008, s * 0.26 * run, 0);
+    lL.rotation.set(s * a - 0.16 * run - 0.05, 0, -0.05 * (1 - run)); lR.rotation.set(-s * a - 0.16 * run - 0.05, 0, 0.05 * (1 - run));
+    const kn = c => Math.max(0, c) * 1.55 * run + 0.1 + 0.12 * run; kL.rotation.x = kn(-co); kR.rotation.x = kn(co); nL.rotation.x = s * 0.35 * run - 0.05; nR.rotation.x = -s * 0.35 * run - 0.05;
+    aL.rotation.set(-s * a * 0.95 + 0.1, 0, -0.13 - br * 0.01); aR.rotation.set(s * a * 0.95 + 0.1, 0, 0.13 + br * 0.01); eL.rotation.x = -0.25 - run * (1.2 + s * 0.25); eR.rotation.x = -0.25 - run * (1.2 - s * 0.25);
+    let yaw = 0; if (bx !== undefined && !party) { yaw = BM.angDiff(Math.atan2(bx - p.x, bz - p.z), p.dir); yaw = Math.abs(yaw) > 2.3 ? 0 : BM.clamp(yaw, -1, 1); } o.yaw = (o.yaw || 0) + (yaw - (o.yaw || 0)) * (1 - Math.exp(-7 * dt)); o.head.rotation.set(-o.up.rotation.x * 0.7, o.yaw, 0);
+    if (p.act === ACT.KICK) { const k = 1 - p.actT / 0.3, w = k < 0.35 ? k / 0.35 * 0.9 : 0.9 - (k - 0.35) / 0.65 * 2.3; lR.rotation.x = w; kR.rotation.x = k < 0.35 ? 1.3 : 0.1; nR.rotation.x = 0.5; aL.rotation.set(-w, 0, -0.7); aR.rotation.set(w * 0.6, 0, 0.5); o.up.rotation.x = k < 0.35 ? -0.12 : 0.2; }
+    else if (p.act === ACT.SLIDE) { const k = Math.min(1, (0.95 - p.actT) / 0.14, p.actT / 0.2); B.rotation.set(-1.15 * k, 0, 0); B.position.set(0, 0.12 * k, -0.5 * k); o.up.rotation.set(0.35 * k, 0, 0); o.head.rotation.x = 0.5 * k; lR.rotation.x = -0.4 * k; kR.rotation.x = 0.05; lL.rotation.x = -0.3 * k; kL.rotation.x = 1.35 * k; aL.rotation.set(0.9 * k, 0, -0.9 * k); aR.rotation.set(0.9 * k, 0, 0.9 * k); }
+    else if (p.act === ACT.DIVE) { const k = Math.min(1, (0.9 - p.actT) / 0.18, p.actT / 0.25), sd = Math.sign((p.dz || 1) * Math.sin(p.dir)) || 1; B.rotation.set(0, 0, sd * 1.35 * k); B.position.y = Math.sin(Math.min(1, (0.9 - p.actT) / 0.5) * Math.PI) * 0.6 + 0.2 * k; aL.rotation.set(0, 0, -2.8 * k); aR.rotation.set(0, 0, 2.8 * k); eL.rotation.x = eR.rotation.x = -0.1; kL.rotation.x = 0.6 * k; }
+    else if (p.act === ACT.STUN) { o.up.rotation.x = 0.7 * Math.min(1, p.actT / 0.3); aL.rotation.x = aR.rotation.x = -0.9; kL.rotation.x = kR.rotation.x = 0.4; lL.rotation.x = lR.rotation.x = -0.3; }
+    else if (p.act === ACT.HOLD) { aL.rotation.set(-0.95, 0, 0.18); aR.rotation.set(-0.95, 0, -0.18); eL.rotation.x = eR.rotation.x = -0.85; }
+    else if (party) { B.position.y = Math.abs(Math.sin(t * 7 + id)) * 0.4; aL.rotation.set(-2.8, 0, -0.35 - Math.sin(t * 9) * 0.25); aR.rotation.set(-2.8, 0, 0.35 + Math.sin(t * 9) * 0.25); eL.rotation.x = eR.rotation.x = -0.3; o.head.rotation.x = -0.2; }
   }
 
   return {
     setVenue, confetti, cheer(v) { cheer = Math.max(cheer, v); },
+    // Foto kecil tiap karakter untuk menu
+    portraits(draw) {
+      const sc = new THREE.Scene(), c = new THREE.PerspectiveCamera(24, 1, 0.1, 20), m = new H3.Player(), k = new THREE.DirectionalLight(0xfff2e0, 3.1), f = new THREE.DirectionalLight(0x9fc4ff, 1.5); k.position.set(1.5, 3, 3); f.position.set(-3, 2, -1.5); sc.add(new THREE.HemisphereLight(0xffffff, 0x6a7a80, 1.5), k, f, m.root); sc.background = new THREE.Color(0x2b6f80);
+      const ex = R.toneMappingExposure; R.toneMappingExposure = 1; R.setPixelRatio(1); R.setSize(160, 160, false);
+      H3.CHARS.forEach((C, i) => { m.look(i, 0, 10); pose(m, STILL, 0, 1, false); m.root.rotation.y = 0.35; const y = 1.6 * m.size; c.position.set(0, y + 0.03, 1.72); c.lookAt(0, y, 0); R.render(sc, c); draw(i, canvas); });
+      R.toneMappingExposure = ex; resize();
+    },
+    chars: H3.CHARS, pick(ch) { if (ch !== showCh) { showCh = ch; showT = 1.1; } },
     lower() { if (ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); resize(); } },
     // v: { p[8], b, phase, goalTeam, scorer }; mode: 'menu' | 'lobby' | 'play'
-    draw(v, me, mode, t, dt) {
+    draw(v, me, mode, t, dt, looks) {
       const party = v.phase === BM.PH.GOAL || v.phase === BM.PH.FULL;
       v.p.forEach((p, i) => {
-        const o = PL[i]; pose(o, p, dt, t, party && (v.phase === BM.PH.GOAL ? BM.teamOf(i) === v.goalTeam : v.winner === BM.teamOf(i)) && Math.hypot(p.vx, p.vz) < 1.5);
+        const o = PL[i]; o.dress(looks[i]); pose(o, p, dt, t, party && (v.phase === BM.PH.GOAL ? BM.teamOf(i) === v.goalTeam : v.winner === BM.teamOf(i)) && Math.hypot(p.vx, p.vz) < 1.5, v.b.x, v.b.z);
         o.ring.visible = o.arrow.visible = i === me; if (i === me) { o.arrow.position.y = 2.75 + Math.sin(t * 5) * 0.08; o.arrow.rotation.y = t * 2; }
       });
       const b = v.b, dx = b.x - ball.position.x, dz = b.z - ball.position.z, d = Math.hypot(dx, dz);
@@ -370,15 +356,16 @@ window.BMWorld = function (THREE, canvas) {
       ball.position.set(b.x, b.y, b.z);
       hist.unshift([b.x, b.y, b.z]); hist.length = Math.min(hist.length, 12); const fast = d / Math.max(dt, 0.004) > 13 && d < 3;
       for (let i = 0; i < 12; i++) { const h = hist[i] || hist[0]; D.position.set(h[0], h[1], h[2]); D.rotation.set(0, 0, 0); D.scale.setScalar(fast ? 1 - i / 12 : 0); D.updateMatrix(); trail.setMatrixAt(i, D.matrix); } trail.instanceMatrix.needsUpdate = true;
-      cheer = Math.max(0.12, cheer - dt * 0.35); for (const g of bobs) g.position.y = Math.abs(Math.sin(t * (4 + cheer * 5) + g.userData.k * 2.1)) * cheer * 0.45;
+      cheer = Math.max(0.12, cheer - dt * 0.35); for (const g of bobs) { const on = cheer > 0.3; g.userData.cheer(on); g.position.y = on ? Math.abs(Math.sin(t * 7 + g.userData.k * 2.1)) * Math.min(0.35, cheer * 0.4) : 0; }
+      SHOW.root.visible = mode !== 'play' && W > 800; if (SHOW.root.visible) { SHOW.look(showCh, 0, 10); showT = Math.max(0, showT - dt); pose(SHOW, STILL, dt, t, showT > 0); SHOW.root.position.set(pos.x * 0.75 + 0.9, 0, 19.6); SHOW.root.rotation.y = Math.sin(t * 0.5) * 0.55; }
       if (anim[venue]) anim[venue](t);
       if (conf.visible) { conf.userData.t -= dt; cp.forEach((c, i) => { c.y -= c.s * dt; D.position.set(c.x + Math.sin(t * 2 + c.a) * 0.4, Math.max(0.03, c.y), c.z); D.rotation.set(t * 3 + c.a, c.a, t * 2); D.scale.setScalar(1); D.updateMatrix(); conf.setMatrixAt(i, D.matrix); }); conf.instanceMatrix.needsUpdate = true; if (conf.userData.t < 0) conf.visible = false; }
       // kamera
       const as = W / H, wide = as < 1.3 ? 1 + (1.3 - as) * 0.42 : 1; let tx, ty, tz, lx, ly, lz, k = 3.2;
       if (mode === 'play') {
         if (v.phase === BM.PH.GOAL && v.pt < 3.3) { const s = v.p[v.scorer]; lx = s.x; ly = 1.4; lz = s.z; tx = s.x * 0.72; ty = 4.2; tz = s.z + 10.5 * wide; k = 2.2; }
-        else { const c = BM.clamp(b.x, -19, 19); lx = c; ly = 0; lz = b.z * 0.42 - 0.5; tx = c; ty = 14.5 * wide; tz = 28 * wide + b.z * 0.42; }
-      } else { const a = Math.sin(t * 0.12) * 0.35; tx = Math.sin(a) * 30 + b.x * 0.15; ty = 6.5; tz = Math.cos(a) * 27; lx = b.x * 0.3 ; ly = 3; lz = -8; k = 1.5; }
+        else { const c = BM.clamp(b.x, -19, 19); lx = c; ly = 0; lz = b.z * 0.42 - 0.5; tx = c; ty = 13 * wide; tz = 25.5 * wide + b.z * 0.42; }
+      } else { tx = Math.sin(t * 0.12) * 5; ty = 2.15; tz = 25.2; lx = tx * 0.75; ly = 1.55; lz = 8; k = 1.5; }
       const e = 1 - Math.exp(-k * dt); pos.lerp(v3.set(tx, ty, tz), e); look.lerp(v3.set(lx, ly, lz), e); cam.position.copy(pos); cam.lookAt(look);
       const sh = mode !== 'play' && W > 800 ? -200 : 0; if (sh) cam.setViewOffset(W, H, sh, 0, W, H); else if (cam.view) cam.clearViewOffset();
       R.render(scene, cam);

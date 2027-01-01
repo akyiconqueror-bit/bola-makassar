@@ -13,6 +13,7 @@ Pasang di hosting Node mana pun yang mendukung WebSocket, satu instance saja kar
 - `public/sim.js` aturan, fisika bola, bot
 - `public/net.js` sambungan online (WebSocket atau room di claude.ai)
 - `public/world.js` tampilan 3D, `public/map.js` tapak bangunan dari OpenStreetMap
+- `public/human.js` karakter pemain dan penonton; `public/people.js` dibuat oleh `node tools/build-people.js`
 - `public/game.js` menu, kontrol, suara, sinkronisasi
 - `server.js` server web dan perantara room
 

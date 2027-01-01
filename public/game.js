@@ -3,22 +3,28 @@
   const { Sim, PH, ACT, F, move, clamp, angDiff, teamOf, valid } = BM;
   const $ = id => document.getElementById(id);
   const TEAM = ['Ayam Jantan', 'Pinisi'];
-  const BOTS = ['Aco', 'Baso', 'Ical', 'Daeng', 'Anca', 'Tompo', 'Rewa', 'Tola'];
   const VEN = [['SDN Monginsidi', 'Halaman beton sekolah, bola lebih memantul', '#cdbf9f'], ['Futsal Holic Pelita', 'Indoor, rumput sintetis, bola cepat', '#7fb536'], ['Mini Soccer Pelita Kasih', 'Monginsidi Baru, malam hari', '#2c7838']];
   const EMO = ['Ewako!', 'Oper!', 'Mantap!', 'Jaga belakang!'];
   const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('bm.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bm.' + k, JSON.stringify(v)); } catch {} } };
-  const cfg = { venue: clamp(store.get('venue', 0) | 0, 0, 2), len: store.get('len', 180), name: store.get('name', '') };
+  const cfg = { venue: clamp(store.get('venue', 0) | 0, 0, 2), len: store.get('len', 180), name: store.get('name', ''), ch: clamp(store.get('ch', 0) | 0, 0, BM.LOOKS - 1) };
   const el = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
   const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').trim().slice(0, 12);
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
 
+  // ---- pilihan karakter ----
+  function setChar(i) { cfg.ch = i; store.set('ch', i); world.pick(i); if (S) S.set({ ch: i }); document.querySelectorAll('.chars').forEach(b => { b.querySelectorAll('button').forEach((e, k) => e.setAttribute('aria-pressed', k === i)); b.nextElementSibling.textContent = world.chars[i].n + ' · ' + world.chars[i].d; }); }
+  function buildChars() {
+    const boxes = [...document.querySelectorAll('.chars')]; boxes.forEach(box => world.chars.forEach((c, i) => { const b = el('button'), v = document.createElement('canvas'); v.width = v.height = 160; b.type = 'button'; b.title = c.d; b.append(v, el('span', c.n)); b.onclick = () => setChar(i); box.append(b); }));
+    world.portraits((i, src) => boxes.forEach(b => b.children[i].firstChild.getContext('2d').drawImage(src, 0, 0, 160, 160))); setChar(cfg.ch);
+  }
+  let S = null;
   // ---- pustaka 3D ----
   $('stat').textContent = 'Menyiapkan lapangan…';
   let world;
   try {
     const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');
     await Promise.race([document.fonts.load('400 40px Bungee').catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
-    world = BMWorld(THREE, $('gl')); world.setVenue(cfg.venue);
+    world = BMWorld(THREE, $('gl')); world.setVenue(cfg.venue); buildChars();
   } catch (e) { console.error(e); $('stat').textContent = 'Grafis 3D tidak bisa dibuka. Cek koneksi atau coba browser lain.'; return; }
   $('stat').textContent = '';
 
@@ -101,7 +107,7 @@
   class Session {
     constructor(room, code) {
       Object.assign(this, { room, code, sim: null, snaps: [], off: null, born: performance.now(), noHost: performance.now(), dead: new Set(), epoch: 0, seen: new Map(), acc: 0, lastSend: 0, lastIn: 0, inKey: '', lastEv: null, slot: -1, view: null, pred: null, bo: [0, 0, 0], hostId: null, em: new Map(), bubbles: [], n: 1, goN: 0, vnN: 0 });
-      room.set({ nm: clean(cfg.name) || 'Pemain', i: [0, 0, 0, 0, 0, 0] });
+      room.set({ nm: clean(cfg.name) || 'Pemain', ch: cfg.ch, i: [0, 0, 0, 0, 0, 0] });
       if (!code) this.claim();
     }
     set(p) { this.room.set(p); }
@@ -146,19 +152,20 @@
       this.bubbles = this.bubbles.filter(b => b.until > now);
     }
     runHost(dt, now, peers, me) {
-      const s = this.sim, ids = new Set(peers.map(p => p.id));
+      const s = this.sim, ids = new Set(peers.map(p => p.id)), resumed = new Set(s.ctrl); // yang sudah bermain tetap memakai karakternya
       for (const c of s.ctrl.slice()) if (c !== null && !ids.has(c)) s.drop(c);
       for (const id of [...this.seen.keys()]) if (!ids.has(id)) this.seen.delete(id);
       for (const { id, pr } of peers) {
         const i = Array.isArray(pr.i) ? pr.i.map(v => +v || 0) : [0, 0, 0, 0, 0, 0], go = Array.isArray(pr.go) ? pr.go : [0], vn = Array.isArray(pr.vn) ? pr.vn : [0];
         let o = this.seen.get(id);
-        if (!o) { this.seen.set(id, o = { s: i[3], p: i[5], go: go[0], vn: vn[0], tm: pr.tm }); s.assign(id, pr.tm); }
-        if (pr.tm !== o.tm) { o.tm = pr.tm; s.assign(id, pr.tm); } else if (s.slotOf(id) < 0) s.assign(id, pr.tm);
+        if (!o) { this.seen.set(id, o = { s: i[3], p: i[5], go: go[0], vn: vn[0], tm: pr.tm, ch: pr.ch }); s.assign(id, pr.tm); if (!resumed.has(id)) s.setLook(s.slotOf(id), pr.ch); }
+        if (pr.tm !== o.tm) { o.tm = pr.tm; s.assign(id, pr.tm); s.setLook(s.slotOf(id), pr.ch); } else if (s.slotOf(id) < 0 && s.assign(id, pr.tm) >= 0) s.setLook(s.slotOf(id), pr.ch);
+        if (pr.ch !== o.ch) { o.ch = pr.ch; s.setLook(s.slotOf(id), pr.ch); }
         s.inp[id] = pr.hid ? { x: 0, z: 0, sp: 0 } : { x: clamp(i[0], -1, 1), z: clamp(i[1], -1, 1), sp: i[2] ? 1 : 0 };
         if (i[3] !== o.s) { o.s = i[3]; s.cmd(id, 'shoot', i[4]); }
         if (i[5] !== o.p) { o.p = i[5]; s.cmd(id, 'pass'); }
         if (vn[0] !== o.vn) { o.vn = vn[0]; if ([0, 1, 2].includes(vn[1]) && (s.phase === PH.LOBBY || s.phase === PH.FULL)) s.v = vn[1]; }
-        if (go[0] !== o.go) { o.go = go[0]; if (s.phase === PH.LOBBY || s.phase === PH.FULL) s.start(go[1]); }
+        if (go[0] !== o.go) { o.go = go[0]; if (s.phase === PH.LOBBY || s.phase === PH.FULL) { for (const p of peers) s.setLook(s.slotOf(p.id), p.pr.ch); s.start(go[1]); } }
       }
       this.acc = Math.min(this.acc + dt, 0.25); while (this.acc >= 1 / 60) { s.step(1 / 60); this.acc -= 1 / 60; }
       if (this.code && now - this.lastSend > 48) { this.lastSend = now; this.room.set({ s: JSON.parse(JSON.stringify(s.pack())) }); }
@@ -167,7 +174,7 @@
       if (this.sim) {
         const s = this.sim, a = this.acc, live = s.phase === PH.PLAY || s.phase === PH.GOAL;
         this.slot = s.slotOf(me); this.pred = null;
-        this.view = { p: s.p.map(p => ({ ...p, x: p.x + p.vx * a, z: p.z + p.vz * a })), b: { ...s.b, x: s.b.x + (live ? s.b.vx * a : 0), z: s.b.z + (live ? s.b.vz * a : 0) }, phase: s.phase, pt: s.pt, clock: s.clock, score: s.score, v: s.v, ctrl: s.ctrl, stats: s.stats, goalTeam: s.goalTeam, scorer: s.scorer ?? 0, ev: s.ev };
+        this.view = { p: s.p.map(p => ({ ...p, x: p.x + p.vx * a, z: p.z + p.vz * a })), b: { ...s.b, x: s.b.x + (live ? s.b.vx * a : 0), z: s.b.z + (live ? s.b.vz * a : 0) }, phase: s.phase, pt: s.pt, clock: s.clock, score: s.score, v: s.v, ctrl: s.ctrl, look: s.look, stats: s.stats, goalTeam: s.goalTeam, scorer: s.scorer ?? 0, ev: s.ev };
       } else {
         const Q = this.snaps; if (!Q.length) return; const last = Q[Q.length - 1].k, rt = now - (this.off ?? 0) - 100;
         let A = last, B = last; for (let i = Q.length - 1; i > 0; i--) if (Q[i - 1].k.t <= rt) { A = Q[i - 1].k; B = Q[i].k; break; }
@@ -185,16 +192,16 @@
         } else this.pred = null;
         const mode = b.o === sl && sl >= 0; if (mode !== this.bMode && this.view) { const w = this.view.b; this.bo = [w.x - b.x, w.y - b.y, w.z - b.z]; if (Math.hypot(...this.bo) > 6) this.bo = [0, 0, 0]; } this.bMode = mode;
         const k = Math.exp(-11 * dt); this.bo = this.bo.map(v => v * k); b.x += this.bo[0]; b.y += this.bo[1]; b.z += this.bo[2];
-        this.view = { p: pl, b, phase: last.ph, pt: last.pt * u, clock: last.ck * u, score: last.sc, v: last.v, ctrl: last.c, stats: last.s, goalTeam: last.g[0], scorer: last.g[1], ev: last.e };
+        this.view = { p: pl, b, phase: last.ph, pt: last.pt * u, clock: last.ck * u, score: last.sc, v: last.v, ctrl: last.c, look: last.l, stats: last.s, goalTeam: last.g[0], scorer: last.g[1], ev: last.e };
       }
       const v = this.view; v.winner = v.score[0] === v.score[1] ? -1 : v.score[0] > v.score[1] ? 0 : 1;
       const top = v.ev.length ? v.ev[v.ev.length - 1][0] : 0;
       if (this.lastEv === null || top < this.lastEv) this.lastEv = top; else if (top > this.lastEv) { for (const e of v.ev) if (e[0] > this.lastEv) onEvent(e, v); this.lastEv = top; }
     }
-    nameOf(slot) { const id = this.view && this.view.ctrl[slot]; if (!id) return BOTS[slot]; const p = this.peers.find(p => p.id === id); return p && clean(p.pr.nm) || 'Pemain'; }
+    nameOf(slot) { const id = this.view && this.view.ctrl[slot]; if (!id) return this.view ? world.chars[this.view.look[slot]].n : "Bot"; const p = this.peers.find(p => p.id === id); return p && clean(p.pr.nm) || 'Pemain'; }
     isHuman(slot) { return !!(this.view && this.view.ctrl[slot]); }
   }
-  let S = null, net = null, demo = new Sim(), demoAcc = 0, goalText = '';
+  let net = null, demo = new Sim(), demoAcc = 0, goalText = '';
   demo.start(600); demo.phase = PH.PLAY;
   function onEvent(e, v) {
     const [, type, a, b] = e; snd.play(type);
@@ -236,7 +243,7 @@
   $('bOnline').onclick = () => { const r = net.rooms().filter(r => r.n < 8).sort((a, b) => b.n - a.n)[0]; enter(r ? r.code : newCode()); };
   $('bMake').onclick = () => enter(newCode());
   $('fJoin').onsubmit = e => { e.preventDefault(); const c = $('code').value.trim().toUpperCase(); if (/^[A-Z0-9]{4}$/.test(c)) enter(c); else say('Kode room terdiri dari 4 huruf atau angka.'); };
-  $('bBot').onclick = () => { S = new Session(solo(), null); S.sim.assign('aku', 0); S.set({ tm: 0 }); S.sim.start(cfg.len); };
+  $('bBot').onclick = () => { S = new Session(solo(), null); S.sim.assign('aku', 0); S.sim.setLook(0, cfg.ch); S.set({ tm: 0 }); S.sim.start(cfg.len); };
   $('bStart').onclick = () => S && S.set({ go: [Date.now(), cfg.len] });
   $('bLeave').onclick = $('bQuit').onclick = () => quit();
   $('bCopy').onclick = () => { const b = $('bCopy'); navigator.clipboard.writeText(S.code).then(() => { b.textContent = 'Kode disalin'; }, () => { b.textContent = 'Kode: ' + S.code; }); setTimeout(() => { b.textContent = 'Salin kode'; }, 1800); };
@@ -244,7 +251,7 @@
   let lobbyKey = '';
   function lobby() {
     const v = S.view, full = v && v.phase === PH.FULL;
-    const key = JSON.stringify([S.code, v && v.ctrl, full && v.score, (S.peers || []).map(p => p.pr.nm), S.slot]); if (key === lobbyKey) return; lobbyKey = key;
+    const key = JSON.stringify([S.code, v && v.ctrl, v && v.look, full && v.score, (S.peers || []).map(p => p.pr.nm), S.slot]); if (key === lobbyKey) return; lobbyKey = key;
     $('lt').textContent = full ? (v.winner < 0 ? 'Seri' : TEAM[v.winner] + ' menang') : S.code ? 'Room' : 'Lawan bot'; $('lc').textContent = full ? v.score.join('–') : S.code || '';
     $('lh').textContent = !v ? 'Menghubungkan pemain…' : full ? (S.code ? 'Room ' + S.code + '. Siapa saja boleh memulai lagi.' : 'Main lagi atau ganti lapangan.') : S.n > 1 ? S.n + ' orang di room. Siapa saja boleh menekan Mulai.' : 'Bagikan kode ini ke teman, atau langsung mulai bersama bot.';
     $('inv').hidden = !S.code; $('bStart').disabled = !v; $('bStart').textContent = full ? 'Main lagi' : 'Mulai';
@@ -292,7 +299,7 @@
       if (live && $('hud').hidden) { show('hud'); snd.ambient(true); if (document.activeElement) document.activeElement.blur(); } else if (!live && $('lobby').hidden) { show('lobby'); keys.clear(); }
       if (live) hud(v, now); else { lobby(); segs(); }
     } else { if (S) { if ($('lobby').hidden) show('lobby'); lobby(); } demoAcc += dt; while (demoAcc > 1 / 60) { demo.step(1 / 60); demoAcc -= 1 / 60; } if (demo.phase === PH.FULL) demo.start(600); v = demo; }
-    world.draw(v, me, mode, t, Math.min(dt, 0.05)); drawTags(S && S.view && mode === 'play' ? v : null);
+    world.draw(v, me, mode, t, Math.min(dt, 0.05), v.look); drawTags(S && S.view && mode === 'play' ? v : null);
     if (++frames > 90) { slow = slow * 0.95 + dt * 0.05; if (slow > 0.03 && frames > 200) { world.lower(); frames = 90; slow = 0; } }
   }
   requestAnimationFrame(frame);

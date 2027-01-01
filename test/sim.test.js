@@ -28,6 +28,8 @@ const wire = JSON.stringify(s.pack()); assert(wire.length < 2500, 'paket ' + wir
 const k = JSON.parse(wire); assert(valid(k)); const r = new Sim().load(k);
 assert.deepEqual(r.score, s.score); assert.equal(r.phase, s.phase); for (let i = 0; i < 600; i++) r.step(1 / 60);
 assert(!valid({})); assert(!valid({ ...k, p: [1] }));
+const lk = new Sim(); lk.assign('a', 0); lk.setLook(0, 9); lk.setLook(0, 99); assert.equal(lk.look[0], 9); lk.setLook(0, 2); assert.equal(lk.look[0], 2); assert.equal(new Set(lk.look).size, 8);
+assert(!valid({ ...k, l: [0, 1, 2, 3, 4, 5, 6, 99] }));
 // Tembakan manusia: dekat gawang kosong harus masuk.
 const q = new Sim(); q.assign('a', 0); q.start(60); q.phase = PH.PLAY;
 q.p[0].x = 20; q.p[0].z = 0; q.p[0].dir = Math.PI / 2; q.b.x = 20.7; q.b.o = 0; q.p[7].x = 0; q.p[7].z = 15;

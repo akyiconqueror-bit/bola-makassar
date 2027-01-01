@@ -8,6 +8,7 @@
   const ACT_T = [0, 0.3, 0.95, 0.9, 0.6, 1.1];
   // Pantulan dan gesekan bola: beton sekolah, lantai futsal, rumput sintetis.
   const SURF = [{ bo: 0.66, fr: 0.52 }, { bo: 0.42, fr: 0.5 }, { bo: 0.52, fr: 0.68 }];
+  const LOOKS = 10; // banyaknya karakter
   const G = 15;
   const teamOf = i => (i < 4 ? 0 : 1);
   const side = t => (t ? -1 : 1);
@@ -47,6 +48,7 @@
       this.inp = {};                     // input peserta per id
       this.phase = PH.LOBBY; this.pt = 0; this.len = 180; this.clock = 180;
       this.score = [0, 0]; this.match = 0; this.v = 0;
+      this.look = [0, 3, 5, 4, 1, 2, 8, 7];   // karakter tiap posisi (tampilan saja)
       this.stats = [[0, 0, 0], [0, 0, 0]]; // tembakan, penyelamatan, detik menguasai bola
       this.ev = []; this.evSeq = 0; this.t = 0;
       this.p = Array.from({ length: 8 }, () => ({
@@ -86,6 +88,12 @@
       if (cur >= 0) this.ctrl[cur] = null;
       this.ctrl[s] = id;
       return s;
+    }
+    setLook(i, k) { // tukar kalau karakter itu sedang dipakai bot; antar peserta boleh kembar
+      if (i < 0 || !Number.isInteger(k) || k < 0 || k >= LOOKS || this.look[i] === k) return;
+      const j = this.look.findIndex((v, n) => v === k && this.ctrl[n] === null);
+      if (j >= 0) this.look[j] = this.look[i];
+      this.look[i] = k;
     }
     drop(id) { const s = this.slotOf(id); if (s >= 0) this.ctrl[s] = null; delete this.inp[id]; }
     swap(from, to) { this.ctrl[to] = this.ctrl[from]; this.ctrl[from] = null; }
@@ -453,7 +461,7 @@
         t: Math.round(this.t * 1000), ph: this.phase, pt: r(this.pt), ck: r(this.clock), ln: this.len, sc: this.score, m: this.match, v: this.v,
         b: [r(b.x), r(b.y), r(b.z), r(b.vx), r(b.vy), r(b.vz), b.o, b.last, b.shot, b.tgt],
         p: this.p.flatMap(p => [r(p.x), r(p.z), r(p.vx), r(p.vz), r(p.dir % (Math.PI * 2)), r(p.st), p.act, r(p.actT), p.dz]),
-        c: this.ctrl, e: this.ev, s: this.stats.map(a => a.map(Math.round)), g: [this.goalTeam ?? 0, this.scorer ?? 0, this.koTeam ?? 0]
+        c: this.ctrl, l: this.look, e: this.ev, s: this.stats.map(a => a.map(Math.round)), g: [this.goalTeam ?? 0, this.scorer ?? 0, this.koTeam ?? 0]
       };
     }
     load(k) { // pulihkan dari paket, dipakai saat host berpindah
@@ -464,7 +472,7 @@
         const a = k.p.slice(i * 9, i * 9 + 9);
         [p.x, p.z, p.vx, p.vz, p.dir, p.st] = a.slice(0, 6).map(u); p.act = a[6]; p.actT = u(a[7]); p.dz = a[8]; p.cd = p.press = p.think = 0;
       });
-      this.ctrl = k.c.slice(); this.ev = k.e.map(a => a.slice()); this.evSeq = this.ev.length ? this.ev[this.ev.length - 1][0] : 0;
+      this.ctrl = k.c.slice(); this.look = k.l.slice(); this.ev = k.e.map(a => a.slice()); this.evSeq = this.ev.length ? this.ev[this.ev.length - 1][0] : 0;
       this.stats = k.s.map(a => a.slice()); [this.goalTeam, this.scorer, this.koTeam] = k.g;
       return this;
     }
@@ -475,9 +483,10 @@
     return !!k && [0, 1, 2].includes(k.v) && [k.t, k.ph, k.pt, k.ck, k.ln, k.m].every(Number.isFinite) && k.ph >= 0 && k.ph <= 4 && nums(k.sc, 2) && nums(k.b, 10) && nums(k.p, 72) &&
       k.b[6] >= -1 && k.b[6] < 8 && Number.isInteger(k.b[6]) && Number.isInteger(k.b[7]) && k.b[7] < 8 && Number.isInteger(k.b[9]) && k.b[9] < 8 &&
       Array.isArray(k.c) && k.c.length === 8 && k.c.every(c => c === null || typeof c === 'string') &&
+      nums(k.l, 8) && k.l.every(v => Number.isInteger(v) && v >= 0 && v < LOOKS) &&
       Array.isArray(k.e) && k.e.length <= 6 && k.e.every(e => Array.isArray(e) && Number.isFinite(e[0]) && typeof e[1] === 'string') &&
       Array.isArray(k.s) && k.s.length === 2 && k.s.every(a => nums(a, 3)) && nums(k.g, 3) && k.g[1] >= 0 && k.g[1] < 8;
   }
-  const api = { Sim, F, PH, ACT, ACT_T, move, teamOf, side, clamp, angDiff, valid };
+  const api = { Sim, F, PH, ACT, ACT_T, move, teamOf, side, clamp, angDiff, valid, LOOKS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BM = api;
 })(typeof self !== 'undefined' ? self : this);

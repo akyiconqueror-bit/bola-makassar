@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8">
 <title>Bola Makassar</title>
-<meta name="claude:search" content="Bola Makassar: game sepak bola 3D 4 lawan 4 online (3D online soccer / futsal game). Pemain memilih satu dari tiga lapangan, SDN Monginsidi, Futsal Holic Pelita, atau Mini Soccer Pelita Kasih, lalu bermain bersama teman lewat kode room atau melawan bot. Kontrol keyboard dan layar sentuh.">
+<meta name="claude:search" content="Bola Makassar: game sepak bola 3D 4 lawan 4 online (3D online soccer / futsal game). Pemain memilih satu dari sepuluh karakter dan satu dari tiga lapangan, SDN Monginsidi, Futsal Holic Pelita, atau Mini Soccer Pelita Kasih, lalu bermain bersama teman lewat kode room atau melawan bot. Kontrol keyboard dan layar sentuh.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Bungee&display=swap">
 <link rel="stylesheet" href="style.css"></head><body>
@@ -26,6 +26,7 @@
   <p class="sub">4 lawan 4, online. Posisi kosong diisi bot.</p>
   <label for="nm">Nama pemain</label>
   <input id="nm" maxlength="12" autocomplete="nickname" placeholder="Namamu">
+  <h2>Pilih pemain</h2><div class="chars"></div><p class="sub"></p>
   <h2>Pilih lapangan</h2><div class="seg venues" data-seg="venue"></div>
   <h2>Lama main</h2><div class="seg" data-seg="len"></div>
   <button id="bOnline" class="go" type="button">Main online</button>
@@ -42,10 +43,11 @@
   <div class="row" id="inv"><button id="bCopy" type="button">Salin kode</button><claude-share><button type="button">Undang teman</button></claude-share></div>
   <div id="teams"></div>
   <div id="stats" hidden></div>
+  <h2>Pemainmu</h2><div class="chars"></div><p class="sub"></p>
   <h2>Lapangan</h2><div class="seg venues" data-seg="venue"></div>
   <h2>Lama main</h2><div class="seg" data-seg="len"></div>
   <button id="bStart" class="go" type="button">Mulai</button>
   <button id="bLeave" type="button">Kembali ke menu</button>
 </section>
-<script src="sim.js"></script><script src="net.js"></script><script src="map.js"></script><script src="world.js"></script><script src="game.js"></script>
+<script src="sim.js"></script><script src="net.js"></script><script src="map.js"></script><script src="people.js"></script><script src="human.js"></script><script src="world.js"></script><script src="game.js"></script>
 </body></html>
