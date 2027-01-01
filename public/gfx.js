@@ -1,7 +1,8 @@
 // Grafis: tekstur foto, cahaya sekitar, dedaunan, partikel, sorot lampu, dan olah akhir (AO, bloom, vinyet).
 window.BMGfx = function (THREE, R) {
-  const V3 = THREE.Vector3, lite = matchMedia('(pointer: coarse)').matches, time = { value: 0 }, night = { value: 0 }, L = new THREE.TextureLoader(), cache = {};
-  const load = (n, srgb) => cache[n + srgb] || (cache[n + srgb] = (() => { const t = L.load('tex/' + n + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; })());
+  const V3 = THREE.Vector3, lite = matchMedia('(pointer: coarse)').matches, time = { value: 0 }, night = { value: 0 }, cache = {};
+  const grey = document.createElement('canvas'); grey.width = grey.height = 1; { const c = grey.getContext('2d'); c.fillStyle = '#808080'; c.fillRect(0, 0, 1, 1); } // pengganti sampai foto termuat
+  const load = (n, srgb) => cache[n + srgb] || (cache[n + srgb] = (() => { const t = new THREE.Texture(grey), i = new Image(); t.needsUpdate = true; i.onload = () => { t.dispose(); t.image = i; t.needsUpdate = true; }; i.src = 'tex/' + n + '.jpg'; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; })());
 
   // Menempelkan tekstur foto menurut posisi dunia, jadi balok berukuran apa pun tidak melar. Warna asal bahan tetap dipakai.
   function surf(m, name, size = 3, o = {}) {
